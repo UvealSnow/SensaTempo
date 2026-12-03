@@ -5,11 +5,13 @@ const STRINGS = {
     skip_link: 'Saltar al contenido',
     menu: 'Menú',
     main_nav: 'Principal',
+    privacy: 'Aviso de privacidad',
   },
   en: {
     skip_link: 'Skip to content',
     menu: 'Menu',
     main_nav: 'Main',
+    privacy: 'Privacy notice',
   },
 };
 
