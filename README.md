@@ -81,6 +81,7 @@ One codebase, several sites: each deploy picks a theme with `PUBLIC_THEME` (defa
 | :----------- | :------------------------------------------------------------------------------------- |
 | `sensatempo` | Molle + Zain, grays; logo and nav in a row on top                                      |
 | `kevin`      | Courier Prime + Raleway (Fontsource packages), orange; sticky left sidebar on ≥ 768 px |
+| `optimove`   | Ovo + Mulish (Fontsource), navy and cyan; navy top bar with a cyan stripe              |
 
 - **`theme.css`** sets the role tokens (`@theme`: colors, fonts, `radius-card`), its fonts (`@font-face` with files in the theme's `fonts/`, or `@import` of a Fontsource package) and the layout of the hooks below.
 - **Layout hooks** (plain CSS, no markup changes): `body.site` > `.site-header`, `.site-main`, `.site-footer`. Header parts: `.site-header__bar`, `.site-brand` (`__logo`, `__placeholder`, `__name`), `.site-tagline`, `.site-menu-button` (`__open` / `__close`, shown from `aria-expanded`), `.site-nav`, `.site-nav__link` (`[aria-current=page]`, `.site-nav__language`). The open mobile menu is `.site-header:has([aria-expanded='true']) .site-nav`.
