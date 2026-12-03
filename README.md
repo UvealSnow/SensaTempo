@@ -83,7 +83,7 @@ One codebase, several sites: each deploy picks a theme with `PUBLIC_THEME` (defa
 | `kevin`      | Courier Prime + Raleway (Fontsource packages), orange; sticky left sidebar on ≥ 768 px |
 | `optimove`   | Ovo + Mulish (Fontsource), navy and cyan; navy top bar with a cyan stripe              |
 
-- **`theme.css`** sets the role tokens (`@theme`: colors, fonts, `radius-card`), its fonts (`@font-face` with files in the theme's `fonts/`, or `@import` of a Fontsource package) and the layout of the hooks below.
+- **`theme.css`** sets the role tokens (`@theme`: colors, fonts, `radius-card`), its fonts (`@font-face` with files in the theme's `fonts/`, or `@import` of a Fontsource package) and the layout of the hooks below. Fonts are always self-hosted: the build copies them into `dist/_astro/` with hashed names, so no page requests Google Fonts or another font CDN (GDPR). The deploy serves `_astro/` with `Cache-Control: public, max-age=31536000, immutable` and everything else with `max-age=0, must-revalidate`.
 - **Layout hooks** (plain CSS, no markup changes): `body.site` > `.site-header`, `.site-main`, `.site-footer`. Header parts: `.site-header__bar`, `.site-brand` (`__logo`, `__placeholder`, `__name`), `.site-tagline`, `.site-menu-button` (`__open` / `__close`, shown from `aria-expanded`), `.site-nav`, `.site-nav__link` (`[aria-current=page]`, `.site-nav__language`). The open mobile menu is `.site-header:has([aria-expanded='true']) .site-nav`.
 - **Header content** comes from `layout/navbar`: `logo`, optional `title` (site name) and `tagline`. Empty fields render nothing.
 - **Contrast:** `src/themes/themes.test.ts` checks every theme's role colors (6-digit hex) against WCAG AA (`pnpm test`).
