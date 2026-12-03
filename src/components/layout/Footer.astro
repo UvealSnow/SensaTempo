@@ -3,6 +3,8 @@ import { storyblokEditable, type SbBlokData } from '@storyblok/astro';
 import { AVAILABLE_LANGUAGES } from '~/consts';
 import { linkHref, type MultilinkField } from '~/utils/navigation';
 import { currentLang } from '~/utils/page';
+import { privacyPath, privacyProfile } from '~/utils/privacy';
+import { uiStrings } from '~/utils/ui';
 
 interface Props {
   blok: SbBlokData | null;
@@ -11,6 +13,7 @@ interface Props {
 const { blok } = Astro.props;
 const lang = currentLang(Astro);
 
+const showPrivacy = !!privacyProfile(import.meta.env);
 const today = new Date();
 const holder = blok?.copyright_holder as string | undefined;
 const creditLabel = blok?.credit_label as string | undefined;
@@ -42,4 +45,11 @@ const creditHref = linkHref(
       </>
     )}
   </p>
+  {showPrivacy && (
+    <p class="mt-2 leading-4">
+      <a class="underline" href={privacyPath(lang)}>
+        {uiStrings(lang).privacy}
+      </a>
+    </p>
+  )}
 </footer>

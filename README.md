@@ -163,6 +163,7 @@ Everything runs on **AWS (us-east-1)** and is pay-per-use: nothing bills while t
   - `PUBLIC_THEME` (optional; folder in `src/themes/`; default `sensatempo`)
   - `PUBLIC_SITE_NAME`, `PUBLIC_SITE_DESCRIPTION` (optional; fallbacks where Storyblok `layout/seo` isn't read: navbar labels, home `<h1>`, 404; default `SensaTempo` and empty)
   - `PUBLIC_TURNSTILE_SITE_KEY` (optional; empty uses Cloudflare's always-pass test key, which the real secret rejects)
+  - `PUBLIC_PRIVACY_CONTROLLER`, `PUBLIC_PRIVACY_EMAIL` (optional; both set → `/<lang>/privacy/` page and a footer link; the text is shared by every site, `src/components/PrivacyNotice.astro`), `PUBLIC_DATA_REGION` (AWS region named in it; CI passes `AWS_REGION`; default `us-east-1`)
 
 ---
 
@@ -212,17 +213,18 @@ After rotating the preview token, the basic auth values or the webhook parameter
 
 Set up each environment (Settings → Environments), with **Deployment branches: `main` only**:
 
-| Variable                                      | `sensatempo`                           | `kevinavila`                                                                                          |
-| :-------------------------------------------- | :------------------------------------- | :---------------------------------------------------------------------------------------------------- |
-| `SITE`                                        | `sensatempo`                           | `kevinavila`                                                                                          |
-| `AWS_REGION`                                  | (default `us-east-1`)                  | `eu-central-1`                                                                                        |
-| `AWS_CF_DIST_ID`                              | Terraform `cloudfront_distribution_id` | `kevinavila.cloudfront_distribution_id`                                                               |
-| `PUBLIC_THEME`                                | (default)                              | `kevin`                                                                                               |
-| `PUBLIC_SITE_NAME`, `PUBLIC_SITE_DESCRIPTION` | optional                               | `Kevin Avila`, optional                                                                               |
-| `PUBLIC_SITE_URL`, `PREVIEW_SITE_URL`         | CloudFront URLs                        | `https://kevinavila.pro`, `https://preview.kevinavila.pro` (CloudFront URLs until the domain is live) |
-| `PUBLIC_ALLOW_INDEXING`                       | `false` until a real domain            | `false` until launch                                                                                  |
-| `PUBLIC_TURNSTILE_SITE_KEY`                   | its widget                             | its widget (hostname `kevinavila.pro`)                                                                |
-| `PUBLIC_CF_ANALYTICS_TOKEN`                   | its token                              | its own token, or leave unset at both levels                                                          |
+| Variable                                            | `sensatempo`                             | `kevinavila`                                                                                          |
+| :-------------------------------------------------- | :--------------------------------------- | :---------------------------------------------------------------------------------------------------- |
+| `SITE`                                              | `sensatempo`                             | `kevinavila`                                                                                          |
+| `AWS_REGION`                                        | (default `us-east-1`)                    | `eu-central-1`                                                                                        |
+| `AWS_CF_DIST_ID`                                    | Terraform `cloudfront_distribution_id`   | `kevinavila.cloudfront_distribution_id`                                                               |
+| `PUBLIC_THEME`                                      | (default)                                | `kevin`                                                                                               |
+| `PUBLIC_SITE_NAME`, `PUBLIC_SITE_DESCRIPTION`       | optional                                 | `Kevin Avila`, optional                                                                               |
+| `PUBLIC_SITE_URL`, `PREVIEW_SITE_URL`               | CloudFront URLs                          | `https://kevinavila.pro`, `https://preview.kevinavila.pro` (CloudFront URLs until the domain is live) |
+| `PUBLIC_ALLOW_INDEXING`                             | `false` until a real domain              | `false` until launch                                                                                  |
+| `PUBLIC_TURNSTILE_SITE_KEY`                         | its widget                               | its widget (hostname `kevinavila.pro`)                                                                |
+| `PUBLIC_CF_ANALYTICS_TOKEN`                         | its token                                | its own token, or leave unset at both levels                                                          |
+| `PUBLIC_PRIVACY_CONTROLLER`, `PUBLIC_PRIVACY_EMAIL` | who is responsible, public contact email | same                                                                                                  |
 
 **Repository-level variables** (shared by all sites; not secret): `PUBLIC_DEFAULT_LANGUAGE`, `PUBLIC_AVAILABLE_LANGUAGES`. Keep site-specific values out of the repository level, since every environment would inherit them. These make each deploy self-describing: pointing a deploy at another domain (or another Storyblok space) needs no code change.
 

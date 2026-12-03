@@ -1,0 +1,30 @@
+---
+import PrivacyNotice from '~/components/PrivacyNotice.astro';
+import { AVAILABLE_LANGUAGES } from '~/consts';
+import Layout from '~/layouts/Layout.astro';
+import { privacyProfile } from '~/utils/privacy';
+
+const profile = privacyProfile(import.meta.env);
+
+// Static build only; the preview server renders every request
+export function getStaticPaths() {
+  if (!privacyProfile(import.meta.env)) return [];
+  return AVAILABLE_LANGUAGES.map((lang) => ({ params: { lang } }));
+}
+
+const { lang = '' } = Astro.params;
+if (!profile || !AVAILABLE_LANGUAGES.includes(lang)) {
+  return Astro.rewrite('/404');
+}
+---
+
+<Layout
+  title={lang === 'es' ? 'Aviso de privacidad' : 'Privacy notice'}
+  description={
+    lang === 'es'
+      ? 'Qué datos se recogen, para qué y qué derechos tienes.'
+      : 'What data is collected, why, and what your rights are.'
+  }
+>
+  <PrivacyNotice lang={lang} profile={profile} />
+</Layout>

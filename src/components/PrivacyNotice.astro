@@ -1,0 +1,210 @@
+---
+import { SITE_TITLE } from '~/consts';
+import { PRIVACY_UPDATED, type PrivacyProfile } from '~/utils/privacy';
+
+interface Props {
+  lang: string;
+  profile: PrivacyProfile;
+}
+
+const { lang, profile } = Astro.props;
+const es = lang === 'es';
+const { controller, email, analytics } = profile;
+const region = es ? profile.region.es : profile.region.en;
+const updated = new Date(`${PRIVACY_UPDATED}T12:00:00Z`).toLocaleDateString(
+  es ? 'es-MX' : 'en-GB',
+  { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }
+);
+const mail = `mailto:${email}`;
+---
+
+<article class="privacy rich-text font-body text-fg text-lg leading-relaxed">
+  {es ? (
+    <>
+      <h1>Aviso de privacidad</h1>
+      <p>
+        En {SITE_TITLE} tratamos la menor cantidad de datos posible. Este aviso
+        explica qué datos se recogen, para qué, quién nos ayuda a procesarlos y
+        qué derechos tienes.
+      </p>
+
+      <h2>Responsable</h2>
+      <p>
+        {controller}. Para cualquier asunto de privacidad, escribe a{' '}
+        <a href={mail}>{email}</a>.
+      </p>
+
+      <h2>Cookies</h2>
+      <p>
+        Este sitio no usa cookies ni guarda nada en tu navegador para
+        rastrearte, así que no necesita un banner de consentimiento.
+      </p>
+
+      <h2>Formulario de contacto</h2>
+      <p>
+        Si nos escribes, recibimos tu nombre, tu correo electrónico y tu
+        mensaje. Los usamos solo para responderte (base legal: tu solicitud y
+        nuestro interés legítimo en contestarla). El mensaje se envía por correo
+        a {email}; no se guarda en una base de datos. Conservamos la
+        conversación mientras haga falta para atenderte y la borramos si nos lo
+        pides.
+      </p>
+      <p>
+        Para frenar el spam, el formulario usa Cloudflare Turnstile, que revisa
+        señales técnicas de tu navegador (como tu dirección IP) sin cookies de
+        seguimiento. Solo se carga en la página de contacto.
+      </p>
+
+      {analytics && (
+        <>
+          <h2>Estadísticas de visitas</h2>
+          <p>
+            Contamos visitas con Cloudflare Web Analytics, que no usa cookies,
+            no guarda nada en tu dispositivo y no crea perfiles. Solo vemos
+            cifras agregadas (páginas vistas, países, navegadores).
+          </p>
+        </>
+      )}
+
+      <h2>Alojamiento y registros técnicos</h2>
+      <p>
+        El sitio se sirve desde Amazon Web Services (AWS), con el formulario y
+        el envío de correo en {region}. Como cualquier servidor web, recibe tu
+        dirección IP para entregarte las páginas. Los registros técnicos del
+        formulario no incluyen tus datos y se borran a los 14 días.
+      </p>
+      <p>
+        Los textos e imágenes se administran en Storyblok (Unión Europea); las
+        imágenes se cargan desde su red de distribución, que también recibe tu
+        dirección IP.
+      </p>
+
+      <h2>Quién procesa los datos</h2>
+      <ul>
+        <li>Amazon Web Services: alojamiento, formulario y correo.</li>
+        <li>
+          Cloudflare: protección contra spam
+          {analytics && ' y estadísticas de visitas'}.
+        </li>
+        <li>Storyblok: contenido e imágenes.</li>
+      </ul>
+      <p>
+        Algunos de estos proveedores pueden procesar datos fuera de tu país; lo
+        hacen bajo cláusulas contractuales tipo u otras garantías equivalentes.
+        No vendemos ni compartimos tus datos con nadie más.
+      </p>
+
+      <h2>Tus derechos</h2>
+      <p>
+        Puedes pedir acceso a tus datos, corregirlos, borrarlos, limitar u
+        oponerte a su uso y llevártelos (derechos ARCO y los del RGPD).
+        Escríbenos a <a href={mail}>{email}</a> y te respondemos en un plazo
+        máximo de un mes. También puedes presentar una queja ante la autoridad
+        de protección de datos de tu país.
+      </p>
+
+      <p class="text-muted">Última actualización: {updated}.</p>
+    </>
+  ) : (
+    <>
+      <h1>Privacy notice</h1>
+      <p>
+        {SITE_TITLE} processes as little data as possible. This notice explains
+        what is collected, why, who helps us process it and what your rights
+        are.
+      </p>
+
+      <h2>Who is responsible</h2>
+      <p>
+        {controller}. For anything privacy-related, write to{' '}
+        <a href={mail}>{email}</a>.
+      </p>
+
+      <h2>Cookies</h2>
+      <p>
+        This site uses no cookies and stores nothing in your browser to track
+        you, so it needs no consent banner.
+      </p>
+
+      <h2>Contact form</h2>
+      <p>
+        If you write to us, we receive your name, email address and message. We
+        use them only to reply (legal basis: your request and our legitimate
+        interest in answering it). The message is emailed to {email}; it isn't
+        stored in a database. We keep the conversation as long as needed to help
+        you and delete it if you ask.
+      </p>
+      <p>
+        To stop spam, the form uses Cloudflare Turnstile, which checks technical
+        signals from your browser (such as your IP address) without tracking
+        cookies. It only loads on the contact page.
+      </p>
+
+      {analytics && (
+        <>
+          <h2>Visitor statistics</h2>
+          <p>
+            We count visits with Cloudflare Web Analytics, which uses no
+            cookies, stores nothing on your device and builds no profiles. We
+            only see totals (page views, countries, browsers).
+          </p>
+        </>
+      )}
+
+      <h2>Hosting and technical logs</h2>
+      <p>
+        The site is served from Amazon Web Services (AWS), with the contact form
+        and email sending in {region}. Like any web server, it receives your IP
+        address to deliver the pages. The form's technical logs contain none of
+        your data and are deleted after 14 days.
+      </p>
+      <p>
+        Texts and images are managed in Storyblok (European Union); images load
+        from its delivery network, which also receives your IP address.
+      </p>
+
+      <h2>Who processes the data</h2>
+      <ul>
+        <li>Amazon Web Services: hosting, contact form and email.</li>
+        <li>
+          Cloudflare: spam protection{analytics && ' and visitor statistics'}.
+        </li>
+        <li>Storyblok: content and images.</li>
+      </ul>
+      <p>
+        Some of these providers may process data outside your country; they do
+        so under standard contractual clauses or equivalent safeguards. We don't
+        sell or share your data with anyone else.
+      </p>
+
+      <h2>Your rights</h2>
+      <p>
+        You can ask to access, correct or delete your data, restrict or object
+        to its use, and take it with you (GDPR rights). Write to{' '}
+        <a href={mail}>{email}</a> and we'll reply within one month. You can
+        also complain to the data protection authority in your country.
+      </p>
+
+      <p class="text-muted">Last updated: {updated}.</p>
+    </>
+  )}
+</article>
+
+<style>
+  .privacy {
+    max-width: 44rem;
+  }
+  .privacy h1 {
+    font-family: var(--font-display);
+    font-size: 2.25rem;
+    line-height: 1.2;
+    color: var(--color-fg-strong);
+  }
+  .privacy h2 {
+    font-family: var(--font-display);
+    font-size: 1.5rem;
+    line-height: 1.3;
+    color: var(--color-fg-strong);
+    margin-top: 2.5rem;
+  }
+</style>
