@@ -175,10 +175,16 @@ importers:
       '@astrojs/sitemap':
         specifier: ^3.7.4
         version: 3.7.4
+      '@fontsource-variable/mulish':
+        specifier: 5.3.0
+        version: 5.3.0
       '@fontsource-variable/raleway':
         specifier: 5.3.0
         version: 5.3.0
       '@fontsource/courier-prime':
+        specifier: 5.3.0
+        version: 5.3.0
+      '@fontsource/ovo':
         specifier: 5.3.0
         version: 5.3.0
       '@storyblok/astro':
@@ -715,11 +721,17 @@ packages:
   '@floating-ui/utils@0.2.12':
     resolution: {integrity: sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww==}
 
+  '@fontsource-variable/mulish@5.3.0':
+    resolution: {integrity: sha512-CLh1WAcz2noJmoAun0/dsE7+0ZO6Kq/MBd+x00CcZ9dmThXqYqdhSssXGOdqb3G9YVaeGOmVkMS5yrZd1BHr9Q==}
+
   '@fontsource-variable/raleway@5.3.0':
     resolution: {integrity: sha512-aSV2k+V6Zz+od0dHpBOzkVxEzmgEdiXcxDfant39jLOx+T89dielQRrZylukwK3Fp+FY255gPqz67ruOfs1rqA==}
 
   '@fontsource/courier-prime@5.3.0':
     resolution: {integrity: sha512-KIi1k4VG1Wv+/CGpb1AUpLkUuOAQA6zmvthqxOZGN0AV8BEgQgbK7qAtquv14zsBJAY1bb5BHIEbWVFLgENh0w==}
+
+  '@fontsource/ovo@5.3.0':
+    resolution: {integrity: sha512-/3YolrDRLGJLa2z3HAtyoToemZz6djPIk0tiU47DWfFxjWdjCECR9491Spy1OpnfFI55Pauk1gOSSXyvDI1X3w==}
 
   '@humanfs/core@0.19.2':
     resolution: {integrity: sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA==}
@@ -3402,9 +3414,13 @@ snapshots:
 
   '@floating-ui/utils@0.2.12': {}
 
+  '@fontsource-variable/mulish@5.3.0': {}
+
   '@fontsource-variable/raleway@5.3.0': {}
 
   '@fontsource/courier-prime@5.3.0': {}
+
+  '@fontsource/ovo@5.3.0': {}
 
   '@humanfs/core@0.19.2':
     dependencies:
