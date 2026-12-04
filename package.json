@@ -28,7 +28,10 @@
     "tf:init": "terraform -chdir=./terraform init",
     "tf:plan": "terraform -chdir=./terraform plan",
     "tf:apply": "terraform -chdir=./terraform apply",
-    "tf:destroy": "terraform -chdir=./terraform destroy"
+    "tf:destroy": "terraform -chdir=./terraform destroy",
+    "tf:optimove:init": "terraform -chdir=./terraform/optimove init -backend-config=backend.hcl",
+    "tf:optimove:plan": "terraform -chdir=./terraform/optimove plan",
+    "tf:optimove:apply": "terraform -chdir=./terraform/optimove apply"
   },
   "dependencies": {
     "@astrojs/node": "^11.1.7",
