@@ -26,7 +26,7 @@ permissions:
 
 env:
   # Same list as prod-deploy.yaml
-  SITES: '["sensatempo","kevinavila"]'
+  SITES: '["sensatempo","kevinavila","optimove"]'
   AWS_ACCOUNT_ID: '221135164152'
 
 jobs:

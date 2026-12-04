@@ -259,6 +259,8 @@ Infrastructure lives under **`terraform/`**. State is stored remotely in the `se
 
 Going live: `pnpm tf:apply` → set GoDaddy's nameservers to the `kevinavila_name_servers` output (DNSSEC off first) → once they resolve, apply with `kevinavila_domain_live = true` (e.g. `terraform.tfvars`, git-ignored). The certificate and SES records validate on their own as soon as the zone is live.
 
+**optimove.pro** (`terraform/optimove.tf`, theme `optimove`, Frankfurt): same shape as kevinavila.pro. The zone copies GoDaddy's Zoho records (MX; apex TXT with SPF `include:zoho.com` and `zoho-verification`), adds DMARC `p=none` and optional Zoho DKIM (`optimove_zoho_dkim`). SSM parameters under `/optimove/…` in `eu-central-1`; outputs `optimove_name_servers` and `optimove`; go live with `optimove_domain_live = true`.
+
 | Area           | Resources                                                                                                                                                                                                                          |
 | :------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Production** | Private S3 bucket, CloudFront distribution (Origin Access Control, managed caching policy, `PriceClass_100`, `/404.html` error page), CloudFront Function for index rewrites.                                                      |

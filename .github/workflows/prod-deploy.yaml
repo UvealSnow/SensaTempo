@@ -26,7 +26,7 @@ permissions:
 
 env:
   # Every site built from this repo; each has a GitHub Environment of the same name (README "Sites in CI")
-  SITES: '["sensatempo","kevinavila"]'
+  SITES: '["sensatempo","kevinavila","optimove"]'
   AWS_ACCOUNT_ID: '221135164152'
 
 jobs:

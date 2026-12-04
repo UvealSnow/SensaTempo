@@ -17,7 +17,7 @@ on:
       site:
         description: Which site
         type: choice
-        options: [all, sensatempo, kevinavila]
+        options: [all, sensatempo, kevinavila, optimove]
         default: all
 
 permissions:
