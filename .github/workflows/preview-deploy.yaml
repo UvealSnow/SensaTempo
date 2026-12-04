@@ -105,7 +105,7 @@ jobs:
       - uses: aws-actions/configure-aws-credentials@v4
         if: steps.ready.outputs.ok == 'true'
         with:
-          role-to-assume: arn:aws:iam::${{ env.AWS_ACCOUNT_ID }}:role/${{ matrix.site }}-github-deploy
+          role-to-assume: arn:aws:iam::${{ vars.AWS_ACCOUNT_ID || env.AWS_ACCOUNT_ID }}:role/${{ matrix.site }}-github-deploy
           aws-region: ${{ vars.AWS_REGION || 'us-east-1' }}
 
       # Build secrets live in SSM Parameter Store, not GitHub (see README "Secrets")
