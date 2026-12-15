@@ -77,11 +77,7 @@ The sidebar (`BlogSidebar`) shows on every index page: **Quick links** ("All pos
 
 One codebase, several sites: each deploy picks a theme with `PUBLIC_THEME` (default `default`), a folder in `src/themes/<name>/`. `src/styles/global.css` imports its `theme.css` through the `~theme` alias (`astro.config.mjs`), so a build ships only that theme.
 
-| Theme        | Look                                                                                   |
-| :----------- | :------------------------------------------------------------------------------------- |
-| `sensatempo` | Molle + Zain, grays; logo and nav in a row on top                                      |
-| `kevin`      | Courier Prime + Raleway (Fontsource packages), orange; sticky left sidebar on ≥ 768 px |
-| `optimove`   | Ovo + Mulish (Fontsource), navy and cyan; navy top bar with a cyan stripe              |
+Only `default` ships here; other themes are installed at build time (see _Adding a theme_).
 
 - **`theme.css`** sets the role tokens (`@theme`: colors, fonts, `radius-card`), its fonts (`@font-face` with files in the theme's `fonts/`, or `@import` of a Fontsource package) and the layout of the hooks below. Fonts are always self-hosted: the build copies them into `dist/_astro/` with hashed names, so no page requests Google Fonts or another font CDN (GDPR). The deploy serves `_astro/` with `Cache-Control: public, max-age=31536000, immutable` and everything else with `max-age=0, must-revalidate`.
 - **Layout hooks** (plain CSS, no markup changes): `body.site` > `.site-header`, `.site-main`, `.site-footer`. Header parts: `.site-header__bar`, `.site-brand` (`__logo`, `__placeholder`, `__name`), `.site-tagline`, `.site-menu-button` (`__open` / `__close`, shown from `aria-expanded`), `.site-nav`, `.site-nav__link` (`[aria-current=page]`, `.site-nav__language`). The open mobile menu is `.site-header:has([aria-expanded='true']) .site-nav`.
@@ -129,17 +125,17 @@ Target: **WCAG 2.2 AA** (audit and plan in the vault, `Plans/Accessibility/`).
 
 ## 🛠 Development & Deployment
 
-Everything runs on **AWS (us-east-1)** and is pay-per-use: nothing bills while the site has no visitors.
+Everything runs on **AWS** (one region per site) and is pay-per-use: nothing bills while the site has no visitors.
 
-| Environment    | Hosting                                                                                    | Built by                                | Description                                                                                                                                                 |
-| :------------- | :----------------------------------------------------------------------------------------- | :-------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Production** | **S3 + CloudFront**                                                                        | `prod-deploy.yaml` on push to `main`    | Fully static build (published content). A CloudFront Function maps `/es/about/` to `index.html` and redirects `/` to `/es/` or `/en/` by `Accept-Language`. |
-| **Preview**    | **Lambda** (zip, Node 24, arm64) + **Lambda Web Adapter** layer, behind its own CloudFront | `preview-deploy.yaml` on push to `main` | SSR build for Storyblok editors: draft content fetched per request, Visual Editor bridge, HTTP Basic Auth (`src/middleware.ts`).                            |
-| **Local QA**   | **Nginx** in Docker                                                                        | `make run-prod-preview`                 | Serves the static production build on http://localhost:8080.                                                                                                |
+| Environment    | Hosting                                                                                    | Built by                | Description                                                                                                                                                 |
+| :------------- | :----------------------------------------------------------------------------------------- | :---------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Production** | **S3 + CloudFront**                                                                        | your deploy workflow    | Fully static build (published content). A CloudFront Function maps `/es/about/` to `index.html` and redirects `/` to `/es/` or `/en/` by `Accept-Language`. |
+| **Preview**    | **Lambda** (zip, Node 24, arm64) + **Lambda Web Adapter** layer, behind its own CloudFront | your deploy workflow    | SSR build for Storyblok editors: draft content fetched per request, Visual Editor bridge, HTTP Basic Auth (`src/middleware.ts`).                            |
+| **Local QA**   | **Nginx** in Docker                                                                        | `make run-prod-preview` | Serves the static production build on http://localhost:8080.                                                                                                |
 
-**Deploying any branch:** Actions → _Deploy branch_ → _Run workflow_. Keep "Use workflow from" on `main` (the AWS role only trusts `main`), enter the branch, tag or SHA in **ref** and pick **target** (`preview`, `production` or `both`). The deploy stays until the next one; any push to `main` redeploys `main`. Production publishes what it's serving at `/version.json`; to roll back, run it again with `ref=main`.
+**Deploying** happens outside this repo: a workflow in the deployment's own repository checks out this repo at a tag, installs the site's theme and deploys it (see _Deploy workflow_ below). Production publishes what it's serving at `/version.json`.
 
-**Publishing content rebuilds production:** a Storyblok webhook (story published, unpublished, deleted or moved; datasource entries saved or deleted) calls that site's `<site>-storyblok-webhook` Lambda (`terraform/webhook/index.mjs`). It requires the webhook secret, either as the `webhook-signature` header (HMAC-SHA1 of the body; paid Storyblok plans) or as `?key=<secret>` in the URL (the free plan has no secret field), and sends a `storyblok-publish` `repository_dispatch` (with its `site`) to GitHub, which runs `prod-deploy.yaml` on `main` for that site only (~1–2 min). Bursts queue into at most one extra build. After the build, `pnpm check:links` reports broken internal links as warnings (it doesn't block the deploy). This replaces any branch deployed to production. `/version.json` shows the `trigger` (`push`, `dispatch` or `storyblok:<action> <full_slug>`). Storyblok setup: Settings → Webhooks, URL = Terraform output `storyblok_webhook_url` + `?key=<secret>` (secret = `/<site>/storyblok/webhook-secret`); on a paid plan put the secret in the secret field instead.
+**Publishing content rebuilds production:** a Storyblok webhook (story published, unpublished, deleted or moved; datasource entries saved or deleted) calls that site's `<site>-storyblok-webhook` Lambda (`terraform/webhook/index.mjs`). It requires the webhook secret, either as the `webhook-signature` header (HMAC-SHA1 of the body; paid Storyblok plans) or as `?key=<secret>` in the URL (the free plan has no secret field), and sends a `storyblok-publish` `repository_dispatch` (`client_payload`: `site`, `action`, `full_slug`) to the module's `dispatch_repository`, whose workflow rebuilds that site's production. Storyblok setup: Settings → Webhooks, URL = Terraform output `storyblok_webhook_url` + `?key=<secret>` (secret = `/<site>/storyblok/webhook-secret`); on a paid plan put the secret in the secret field instead.
 
 ---
 
@@ -153,10 +149,10 @@ Everything runs on **AWS (us-east-1)** and is pay-per-use: nothing bills while t
   - `STORYBLOK_PREVIEW_TOKEN` (draft content, `pnpm dev` and the SSR preview)
   - `PUBLIC_DEFAULT_LANGUAGE` (default: es)
   - `PUBLIC_AVAILABLE_LANGUAGES` (default: es,en)
-  - `PUBLIC_SITE_URL` (optional; this deploy's origin for canonical URLs, `og:url`, hreflang and the sitemap; default `https://sensatempo.com`)
+  - `PUBLIC_SITE_URL` (optional; this deploy's origin for canonical URLs, `og:url`, hreflang and the sitemap; default `http://localhost:4321`)
   - `PUBLIC_ALLOW_INDEXING` (optional; `true` lets search engines index the deploy, never the preview; default noindex)
   - `PUBLIC_THEME` (optional; folder in `src/themes/`; default `default`)
-  - `PUBLIC_SITE_NAME`, `PUBLIC_SITE_DESCRIPTION` (optional; fallbacks where Storyblok `layout/seo` isn't read: navbar labels, home `<h1>`, 404; default `SensaTempo` and empty)
+  - `PUBLIC_SITE_NAME`, `PUBLIC_SITE_DESCRIPTION` (optional; fallbacks where Storyblok `layout/seo` isn't read: navbar labels, home `<h1>`, 404; default `Site` and empty)
   - `PUBLIC_TURNSTILE_SITE_KEY` (optional; empty uses Cloudflare's always-pass test key, which the real secret rejects)
   - `PUBLIC_PRIVACY_CONTROLLER`, `PUBLIC_PRIVACY_EMAIL` (optional; both set → `/<lang>/privacy/` page and a footer link; the text is shared by every site, `src/components/PrivacyNotice.astro`), `PUBLIC_DATA_REGION` (AWS region named in it; CI passes `AWS_REGION`; default `us-east-1`)
 
@@ -164,14 +160,14 @@ Everything runs on **AWS (us-east-1)** and is pay-per-use: nothing bills while t
 
 ### 🚀 Makefile targets
 
-| Target                  | Action                                                                                                     |
-| :---------------------- | :--------------------------------------------------------------------------------------------------------- |
-| `make run-preview`      | Build the SSR preview and run it locally on **http://localhost:8080** (what the Lambda runs).              |
-| `make package-preview`  | Build the SSR preview and zip it for Lambda (`preview-lambda.zip`, linux-arm64 runtime deps only).         |
-| `make deploy-preview`   | Package and upload the preview to the `$(SITE)-preview-ssr` Lambda (`SITE=kevinavila` for the other site). |
-| `make build-prod`       | Build the static production site in Docker (`.env` mounted as a build secret).                             |
-| `make run-prod-preview` | Build the static site and serve it with **Nginx** on **http://localhost:8080**.                            |
-| `make clean`            | Remove the local Docker image and preview zip.                                                             |
+| Target                  | Action                                                                                             |
+| :---------------------- | :------------------------------------------------------------------------------------------------- |
+| `make run-preview`      | Build the SSR preview and run it locally on **http://localhost:8080** (what the Lambda runs).      |
+| `make package-preview`  | Build the SSR preview and zip it for Lambda (`preview-lambda.zip`, linux-arm64 runtime deps only). |
+| `make deploy-preview`   | Package and upload the preview to the `$(SITE)-preview-ssr` Lambda (`SITE=<name>`).                |
+| `make build-prod`       | Build the static production site in Docker (`.env` mounted as a build secret).                     |
+| `make run-prod-preview` | Build the static site and serve it with **Nginx** on **http://localhost:8080**.                    |
+| `make clean`            | Remove the local Docker image and preview zip.                                                     |
 
 ---
 
@@ -179,59 +175,48 @@ Everything runs on **AWS (us-east-1)** and is pay-per-use: nothing bills while t
 
 Secrets live in **AWS SSM Parameter Store** as `SecureString`s (free standard tier, AWS-managed `aws/ssm` key). Nothing secret is stored in the repo. The one copy in GitHub is the read-only public token (published content only), as the `STORYBLOK_PUBLIC_TOKEN` repository secret for PR builds (see PR checks).
 
-| Parameter                                 | Used by                                                                                             |
-| :---------------------------------------- | :-------------------------------------------------------------------------------------------------- |
-| `/sensatempo/storyblok/public-token`      | Production build in CI (read via the GitHub OIDC deploy role)                                       |
-| `/sensatempo/storyblok/preview-token`     | Preview build in CI, and the preview Lambda at runtime (draft fetches, Visual Editor auth)          |
-| `/sensatempo/preview/basic-auth-user`     | Preview Lambda basic auth (read by Terraform into the Lambda env)                                   |
-| `/sensatempo/preview/basic-auth-password` | Preview Lambda basic auth                                                                           |
-| `/sensatempo/storyblok/webhook-secret`    | Publish webhook Lambda (signature or `?key=` check); the same value goes in Storyblok's webhook URL |
-| `/sensatempo/github/dispatch-token`       | Publish webhook Lambda, to call GitHub's `repository_dispatch` API                                  |
-| `/sensatempo/alerts/email`                | Alert recipient (`String`, not secret; kept out of this public repo)                                |
-| `/sensatempo/contact/recipient`           | Contact form recipient and sender (`String`); verified in SES by Terraform                          |
-| `/sensatempo/contact/turnstile-secret`    | Cloudflare Turnstile secret key, checked by the contact Lambda                                      |
+| Parameter                             | Used by                                                                                             |
+| :------------------------------------ | :-------------------------------------------------------------------------------------------------- |
+| `/<site>/storyblok/public-token`      | Production build in CI (read via the GitHub OIDC deploy role)                                       |
+| `/<site>/storyblok/preview-token`     | Preview build in CI, and the preview Lambda at runtime (draft fetches, Visual Editor auth)          |
+| `/<site>/preview/basic-auth-user`     | Preview Lambda basic auth (read by Terraform into the Lambda env)                                   |
+| `/<site>/preview/basic-auth-password` | Preview Lambda basic auth                                                                           |
+| `/<site>/storyblok/webhook-secret`    | Publish webhook Lambda (signature or `?key=` check); the same value goes in Storyblok's webhook URL |
+| `/<site>/github/dispatch-token`       | Publish webhook Lambda, to call GitHub's `repository_dispatch` API                                  |
+| `/<site>/alerts/email`                | Alert recipient (`String`, not secret; kept out of this public repo)                                |
+| `/<site>/contact/recipient`           | Contact form recipient and sender (`String`); verified in SES by Terraform                          |
+| `/<site>/contact/turnstile-secret`    | Cloudflare Turnstile secret key, checked by the contact Lambda                                      |
 
-**Dispatch token:** a fine-grained GitHub PAT limited to this repository with only `Contents: read & write` (what `repository_dispatch` needs). Fine-grained PATs expire after at most 1 year: note the expiry date, then rotate by creating a new token, updating the parameter and running `terraform apply`. Until then publishes fail with 502 in Storyblok's webhook log.
+**Dispatch token:** a fine-grained GitHub PAT limited to the dispatch repository with only `Contents: read & write` (what `repository_dispatch` needs). Fine-grained PATs expire after at most 1 year: note the expiry date, then rotate by creating a new token, updating the parameter and running `terraform apply`. Until then publishes fail with 502 in Storyblok's webhook log.
 
 Create or rotate a value (Terraform only reads these, so values never appear in code):
 
 ```bash
-aws ssm put-parameter --region us-east-1 --type SecureString --overwrite \
-  --name /sensatempo/storyblok/preview-token --value '<token>'
+aws ssm put-parameter --region <region> --type SecureString --overwrite \
+  --name /<site>/storyblok/preview-token --value '<token>'
 ```
 
 After rotating the preview token, the basic auth values or the webhook parameters, run `terraform apply` to push them to the Lambda. Locally, builds read the tokens from `.env`.
 
 **Storyblok Visual Editor:** the preview loads the Storyblok bridge (static builds don't). The editor iframe can't answer the basic auth prompt, so `src/middleware.ts` also lets in requests carrying a valid `_storyblok_tk` (sha1 of `space_id:preview_token:timestamp`, at most 1 hour old) and swaps it for a signed 8-hour session cookie (`SameSite=None; Partitioned`), so links clicked inside the editor keep working. In Storyblok, set the preview URL to `<preview_url>/es/` (the CloudFront one: Function URLs reject the editor's `_storyblok_tk[...]` query keys, so a CloudFront Function percent-encodes them) and the `home` story's real path to `/`.
 
-**Sites in CI:** `prod-deploy.yaml` and `preview-deploy.yaml` run one job per site (`SITES` in both files), each in the **GitHub Environment** of the same name. A push to `main` deploys every site, a Storyblok publish only its own site, and _Deploy branch_ the chosen one. Names derive from the site: role `<site>-github-deploy` (it trusts only that environment, or `main`), bucket `<site>-prod-assets`, Lambda `<site>-preview-ssr`, SSM `/<site>/…`. Repository-level variables are inherited by every environment, so a job only deploys when its environment sets `SITE` to its own name (otherwise it's skipped with a warning).
+**Deploy workflow** (in the deployment's repository; one GitHub Environment per site, named after it, deployment branches `main` only):
 
-Set up each environment (Settings → Environments), with **Deployment branches: `main` only**:
+1. Check out this repo at a tag, `pnpm install --frozen-lockfile`, then `pnpm theme:add <folder> <theme>` unless the theme is `default`.
+2. Assume `arn:aws:iam::<account>:role/<site>-github-deploy` with GitHub OIDC. The role trusts the module's `github_repositories`, in that site's environment or on `main`; repos with immutable OIDC subjects are listed as `owner@id/repo@id`.
+3. Read `/<site>/storyblok/public-token` (production) or `/<site>/storyblok/preview-token` (preview) from SSM.
+4. Production: `pnpm build` with `PUBLIC_BUILD_TYPE=static`, write `dist/version.json`, sync `dist/` to `<site>-prod-assets` (`_astro/` with `public, max-age=31536000, immutable`, the rest `max-age=0, must-revalidate`) and invalidate the distribution.
+5. Preview: `pnpm build` with `PUBLIC_BUILD_TYPE=server`, `scripts/package-preview.sh preview-lambda.zip`, update `<site>-preview-ssr`.
 
-| Variable                                            | `sensatempo`                             | `kevinavila`                                                                                          |
-| :-------------------------------------------------- | :--------------------------------------- | :---------------------------------------------------------------------------------------------------- |
-| `SITE`                                              | `sensatempo`                             | `kevinavila`                                                                                          |
-| `AWS_REGION`                                        | (default `us-east-1`)                    | `eu-central-1`                                                                                        |
-| `AWS_CF_DIST_ID`                                    | Terraform `cloudfront_distribution_id`   | `kevinavila.cloudfront_distribution_id`                                                               |
-| `PUBLIC_THEME`                                      | `sensatempo`                             | `kevin`                                                                                               |
-| `PUBLIC_SITE_NAME`, `PUBLIC_SITE_DESCRIPTION`       | optional                                 | `Kevin Avila`, optional                                                                               |
-| `PUBLIC_SITE_URL`, `PREVIEW_SITE_URL`               | CloudFront URLs                          | `https://kevinavila.pro`, `https://preview.kevinavila.pro` (CloudFront URLs until the domain is live) |
-| `PUBLIC_ALLOW_INDEXING`                             | `false` until a real domain              | `false` until launch                                                                                  |
-| `PUBLIC_TURNSTILE_SITE_KEY`                         | its widget                               | its widget (hostname `kevinavila.pro`)                                                                |
-| `PUBLIC_CF_ANALYTICS_TOKEN`                         | its token                                | its own token, or leave unset at both levels                                                          |
-| `PUBLIC_PRIVACY_CONTROLLER`, `PUBLIC_PRIVACY_EMAIL` | who is responsible, public contact email | same                                                                                                  |
+Build variables: `PUBLIC_THEME`, `PUBLIC_DEFAULT_LANGUAGE`, `PUBLIC_AVAILABLE_LANGUAGES`, `PUBLIC_SITE_URL` (preview: its own URL), `PUBLIC_SITE_NAME`, `PUBLIC_SITE_DESCRIPTION`, `PUBLIC_ALLOW_INDEXING`, `PUBLIC_TURNSTILE_SITE_KEY`, `PUBLIC_CF_ANALYTICS_TOKEN`, `PUBLIC_PRIVACY_CONTROLLER`, `PUBLIC_PRIVACY_EMAIL`, `PUBLIC_DATA_REGION` (see _Prerequisites_). After the build, `pnpm check:links` reports broken internal links without blocking.
 
-**Environment secret:** `AWS_ACCOUNT_ID`, the account holding the site's deploy role.
-
-**Repository-level variables** (shared by all sites; not secret): `PUBLIC_DEFAULT_LANGUAGE`, `PUBLIC_AVAILABLE_LANGUAGES`. Keep site-specific values out of the repository level, since every environment would inherit them. These make each deploy self-describing: pointing a deploy at another domain (or another Storyblok space) needs no code change.
-
-**PR checks** (`pr-checks.yaml`, every pull request): format, lint and tests, then one static build per folder in `src/themes/`, each followed by `tsc` (it needs the types the build generates) and a non-blocking link check. Builds read published content with the `STORYBLOK_PUBLIC_TOKEN` repository secret; PRs from forks don't get secrets, so they skip the builds. Set or rotate the secret from SSM without printing it:
+**PR checks** (`pr-checks.yaml`, every pull request): format, lint and tests, then one static build per folder in `src/themes/` (`default`), each followed by `tsc` (it needs the types the build generates) and a non-blocking link check. Builds read published content with the `STORYBLOK_PUBLIC_TOKEN` repository secret; PRs from forks don't get secrets, so they skip the builds. Set or rotate the secret from SSM without printing it:
 
 ```bash
-aws ssm get-parameter --name /sensatempo/storyblok/public-token --with-decryption --query Parameter.Value --output text | gh secret set STORYBLOK_PUBLIC_TOKEN
+aws ssm get-parameter --name /<site>/storyblok/public-token --with-decryption --query Parameter.Value --output text | gh secret set STORYBLOK_PUBLIC_TOKEN
 ```
 
-**Contact form:** pages post JSON to `/api/contact`, which both CloudFront distributions route to the `sensatempo-contact` Lambda (`terraform/contact/index.mjs`). It accepts only the allowed origins (module input `contact_allowed_origins`), drops honeypot submissions, validates the fields, verifies the [Cloudflare Turnstile](https://developers.cloudflare.com/turnstile/) token and sends the message with SES to `/sensatempo/contact/recipient` (Reply-To = the visitor). It never answers 403/404 (prod CloudFront turns those into the 404 page). **Changing the recipient:** `aws ssm put-parameter --type String --overwrite --name /sensatempo/contact/recipient --value <email>`, `terraform apply`, then click the verification link SES emails to that address. SES is in the sandbox (verified addresses only, 200 emails/day), which is enough while the recipient is also the sender.
+**Contact form:** pages post JSON to `/api/contact`, which both CloudFront distributions route to the `<site>-contact` Lambda (`terraform/contact/index.mjs`). It accepts only the allowed origins (module input `contact_allowed_origins`), drops honeypot submissions, validates the fields, verifies the [Cloudflare Turnstile](https://developers.cloudflare.com/turnstile/) token and sends the message with SES to `/<site>/contact/recipient` (Reply-To = the visitor). It never answers 403/404 (prod CloudFront turns those into the 404 page). **Changing the recipient:** `aws ssm put-parameter --type String --overwrite --name /<site>/contact/recipient --value <email>`, `terraform apply`, then click the verification link SES emails to that address. SES is in the sandbox (verified addresses only, 200 emails/day), which is enough while the recipient is also the sender.
 
 **Analytics:** [Cloudflare Web Analytics](https://developers.cloudflare.com/web-analytics/) (cookieless page views, referrers, countries, Core Web Vitals; no consent banner, no custom events). `src/components/layout/Analytics.astro` adds the beacon to production builds only, when `PUBLIC_CF_ANALYTICS_TOKEN` is set; the preview and `pnpm dev` never load it.
 

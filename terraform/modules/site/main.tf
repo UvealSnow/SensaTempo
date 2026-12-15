@@ -430,7 +430,7 @@ resource "aws_iam_role" "github_deploy" {
         StringEquals = {
           "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com"
           # Deploy jobs run in this site's GitHub Environment, which only allows the main branch
-          # (README "Sites in CI"); the ref:main subject covers jobs without an environment
+          # (named after the site); the ref:main subject covers jobs without an environment
           "token.actions.githubusercontent.com:sub" = flatten([
             for repo in var.github_repositories : [
               "repo:${repo}:environment:${var.name}",
