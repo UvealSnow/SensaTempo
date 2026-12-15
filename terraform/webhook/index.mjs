@@ -6,8 +6,9 @@
 /* eslint-disable no-console -- console is the Lambda log */
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 
-const REPOSITORY = 'UvealSnow/SensaTempo';
-export const DISPATCH_URL = `https://api.github.com/repos/${REPOSITORY}/dispatches`;
+// owner/repo whose workflows the dispatch runs (the deployments repo)
+export const dispatchUrl = (repository) =>
+  `https://api.github.com/repos/${repository}/dispatches`;
 export const EVENT_TYPE = 'storyblok-publish';
 
 // Story events carry story_id; datasource events carry datasource_slug. Action names are reused
@@ -98,15 +99,21 @@ export const handler = async (event) => {
   const site = text(process.env.SITE);
   const clientPayload = site ? { ...described, site } : described;
 
+  const repository = text(process.env.GITHUB_REPOSITORY);
+  if (!repository) {
+    console.error('GITHUB_REPOSITORY is not set');
+    return reply(500, { error: 'Relay not configured' });
+  }
+
   let response;
   try {
-    response = await fetch(DISPATCH_URL, {
+    response = await fetch(dispatchUrl(repository), {
       method: 'POST',
       headers: {
         accept: 'application/vnd.github+json',
         authorization: `Bearer ${process.env.GITHUB_DISPATCH_TOKEN}`,
         'content-type': 'application/json',
-        'user-agent': 'sensatempo-storyblok-webhook',
+        'user-agent': 'storyblok-webhook-relay',
         'x-github-api-version': '2022-11-28',
       },
       body: JSON.stringify({

@@ -43,18 +43,18 @@ test('story links get the current language prefix', () => {
 });
 
 test('external URLs are kept as is', () => {
-  const url = 'https://instagram.com/sensatempo';
+  const url = 'https://instagram.com/example';
   assert.equal(
     linkHref({ linktype: 'url', url, cached_url: url }, 'es', LANGUAGES),
     url
   );
   assert.equal(
     linkHref(
-      { linktype: 'email', email: 'hola@sensatempo.com' },
+      { linktype: 'email', email: 'hello@example.com' },
       'en',
       LANGUAGES
     ),
-    'mailto:hola@sensatempo.com'
+    'mailto:hello@example.com'
   );
 });
 

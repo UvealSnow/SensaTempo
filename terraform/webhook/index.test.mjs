@@ -2,7 +2,7 @@
 import { strict as assert } from 'node:assert';
 import { createHmac } from 'node:crypto';
 import { afterEach, beforeEach, mock, test } from 'node:test';
-import { DISPATCH_URL, EVENT_TYPE, handler } from './index.mjs';
+import { EVENT_TYPE, handler } from './index.mjs';
 
 const SECRET = 'test-webhook-secret';
 const TOKEN = 'test-dispatch-token';
@@ -42,6 +42,7 @@ let fetchMock;
 beforeEach(() => {
   process.env.STORYBLOK_WEBHOOK_SECRET = SECRET;
   process.env.GITHUB_DISPATCH_TOKEN = TOKEN;
+  process.env.GITHUB_REPOSITORY = 'acme/sites';
   fetchMock = mock.method(globalThis, 'fetch', async () => ({
     ok: true,
     status: 204,
@@ -58,11 +59,7 @@ test('a signed publish dispatches to GitHub and returns 202', async () => {
   assert.equal(response.statusCode, 202);
   assert.equal(fetchMock.mock.callCount(), 1);
   const [url, init] = fetchMock.mock.calls[0].arguments;
-  assert.equal(url, DISPATCH_URL);
-  assert.equal(
-    url,
-    'https://api.github.com/repos/UvealSnow/SensaTempo/dispatches'
-  );
+  assert.equal(url, 'https://api.github.com/repos/acme/sites/dispatches');
   assert.equal(init.method, 'POST');
   assert.equal(init.headers.authorization, `Bearer ${TOKEN}`);
   assert.equal(init.headers.accept, 'application/vnd.github+json');
@@ -192,13 +189,20 @@ test('a GitHub error or network failure is a 502', async () => {
 });
 
 test('SITE is added to the payload so only that site rebuilds', async () => {
-  process.env.SITE = 'kevinavila';
+  process.env.SITE = 'site-b';
   try {
     const response = await handler(functionUrlEvent({ body: published }));
     assert.equal(response.statusCode, 202);
     const body = JSON.parse(fetchMock.mock.calls.at(-1).arguments[1].body);
-    assert.equal(body.client_payload.site, 'kevinavila');
+    assert.equal(body.client_payload.site, 'site-b');
   } finally {
     delete process.env.SITE;
   }
+});
+
+test('without GITHUB_REPOSITORY it answers 500 and never dispatches', async () => {
+  delete process.env.GITHUB_REPOSITORY;
+  const response = await handler(functionUrlEvent({ body: published }));
+  assert.equal(response.statusCode, 500);
+  assert.equal(fetchMock.mock.callCount(), 0);
 });

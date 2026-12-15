@@ -1,6 +1,6 @@
 variable "name" {
   type        = string
-  description = "Prefix for every resource name and the SSM path (/<name>/...), e.g. \"sensatempo\"."
+  description = "Prefix for every resource name and the SSM path (/<name>/...), e.g. \"acme\"."
 }
 
 variable "display_name" {
@@ -13,9 +13,14 @@ variable "metric_namespace" {
   description = "CloudWatch namespace for this site's webhook and contact metrics."
 }
 
-variable "github_repository" {
+variable "github_repositories" {
+  type        = list(string)
+  description = "owner/repo list allowed to assume the deploy role via GitHub OIDC (more than one while moving deploys between repos)."
+}
+
+variable "dispatch_repository" {
   type        = string
-  description = "owner/repo allowed to assume the deploy role via GitHub OIDC."
+  description = "owner/repo whose prod deploy workflow a Storyblok publish triggers (repository_dispatch)."
 }
 
 variable "contact_allowed_origins" {
@@ -52,7 +57,7 @@ variable "alerts_topic_arn" {
 variable "domain" {
   type        = string
   default     = null
-  description = "Custom domain (e.g. kevinavila.pro): prod on it and www., preview on preview.<domain>. Needs zone_id."
+  description = "Custom domain (e.g. example.com): prod on it and www., preview on preview.<domain>. Needs zone_id."
 }
 
 variable "zone_id" {

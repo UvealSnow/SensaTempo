@@ -1,4 +1,4 @@
-// Runs the sensatempo-rewrite-index CloudFront Function from modules/site/main.tf's heredoc in Node.
+// Runs the <site>-rewrite-index CloudFront Function from modules/site/main.tf's heredoc in Node.
 import { strict as assert } from 'node:assert';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
@@ -62,21 +62,18 @@ test('www. hosts redirect permanently to the bare domain, keeping the path', () 
   const response = handler({
     request: {
       uri: '/es/blog/',
-      headers: { host: { value: 'www.kevinavila.pro' } },
+      headers: { host: { value: 'www.example.org' } },
     },
   });
   assert.equal(response.statusCode, 301);
-  assert.equal(
-    response.headers.location.value,
-    'https://kevinavila.pro/es/blog/'
-  );
+  assert.equal(response.headers.location.value, 'https://example.org/es/blog/');
 });
 
 test('other hosts are served as usual', () => {
   const request = handler({
     request: {
       uri: '/es/blog/',
-      headers: { host: { value: 'kevinavila.pro' } },
+      headers: { host: { value: 'example.org' } },
     },
   });
   assert.equal(request.uri, '/es/blog/index.html');

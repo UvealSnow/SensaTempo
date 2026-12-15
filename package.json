@@ -1,5 +1,5 @@
 {
-  "name": "sensatempo",
+  "name": "storyblok-astro-site",
   "type": "module",
   "version": "0.0.1",
   "packageManager": "pnpm@12.9.1",
@@ -19,6 +19,7 @@
     "check:links": "node scripts/check-links.mjs dist",
     "storyblok:export": "node scripts/storyblok-space.mjs export",
     "storyblok:push": "node scripts/storyblok-space.mjs push",
+    "theme:add": "node scripts/theme.mjs",
     "docker:prod:build": "make build-prod",
     "docker:prod:preview": "make run-prod-preview",
     "docker:cleanup": "make clean",

@@ -1294,7 +1294,7 @@
       "x_handle": {
         "type": "text",
         "display_name": "X handle",
-        "description": "Optional, e.g. @sensatempo (twitter:site)",
+        "description": "Optional, e.g. @acme (twitter:site)",
         "pos": 3
       }
     }

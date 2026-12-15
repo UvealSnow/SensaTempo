@@ -1,7 +1,7 @@
 # Variables
-IMAGE_NAME := sensatempo-prod
+IMAGE_NAME := site-prod
 DOCKERFILE := ./docker/Dockerfile
-SITE ?= sensatempo
+SITE ?= site
 PREVIEW_LAMBDA_NAME ?= $(SITE)-preview-ssr
 PREVIEW_ZIP := preview-lambda.zip
 

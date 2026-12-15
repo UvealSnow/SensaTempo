@@ -5,7 +5,7 @@ import { composeEmail, createHandler, LIMITS, validate } from './index.mjs';
 
 const ORIGIN = 'https://d111111abcdef8.cloudfront.net';
 const env = {
-  ALLOWED_ORIGINS: `${ORIGIN},https://sensatempo.com`,
+  ALLOWED_ORIGINS: `${ORIGIN},https://example.com`,
   TURNSTILE_SECRET: 'secret',
   CONTACT_RECIPIENT: 'hola@example.com',
 };
@@ -167,7 +167,7 @@ test('sends from CONTACT_SENDER with SENDER_NAME when set', async () => {
     env: {
       ...env,
       CONTACT_SENDER: 'noreply@example.com',
-      SENDER_NAME: 'Kevin Avila',
+      SENDER_NAME: 'Acme Studio',
     },
     verify: async () => ({
       success: true,
@@ -178,6 +178,6 @@ test('sends from CONTACT_SENDER with SENDER_NAME when set', async () => {
   const response = await handler(event(valid));
   assert.equal(response.statusCode, 200);
   assert.equal(calls[0].from, 'noreply@example.com');
-  assert.equal(calls[0].fromName, 'Kevin Avila');
+  assert.equal(calls[0].fromName, 'Acme Studio');
   assert.equal(calls[0].to, 'hola@example.com');
 });

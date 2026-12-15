@@ -192,9 +192,9 @@ test('socialLinks builds hrefs and accessible labels', () => {
   assert.deepEqual(
     socialLinks([
       { icon: 'instagram', url: 'https://www.instagram.com/x' },
-      { icon: 'email', url: 'hola@sensatempo.com' },
+      { icon: 'email', url: 'hello@example.com' },
       { icon: 'email', url: 'mailto:a@b.co' },
-      { icon: 'website', url: 'www.sensatempo.com' },
+      { icon: 'website', url: 'www.example.com' },
       { icon: 'mastodon', url: 'https://social.example/@x' },
       { icon: 'x', url: '  ' },
       { icon: 'youtube' },
@@ -208,14 +208,14 @@ test('socialLinks builds hrefs and accessible labels', () => {
       },
       {
         icon: 'email',
-        href: 'mailto:hola@sensatempo.com',
-        label: 'hola@sensatempo.com',
+        href: 'mailto:hello@example.com',
+        label: 'hello@example.com',
       },
       { icon: 'email', href: 'mailto:a@b.co', label: 'a@b.co' },
       {
         icon: 'website',
-        href: 'https://www.sensatempo.com',
-        label: 'sensatempo.com',
+        href: 'https://www.example.com',
+        label: 'example.com',
       },
       {
         icon: 'link',

@@ -137,7 +137,7 @@ export function createHandler({
       await send({
         // A verified domain identity can send from another address (noreply@…); else the recipient
         from: env.CONTACT_SENDER || env.CONTACT_RECIPIENT,
-        fromName: env.SENDER_NAME || 'SensaTempo',
+        fromName: env.SENDER_NAME || 'Website',
         to: env.CONTACT_RECIPIENT,
         replyTo: fields.email,
         subject,

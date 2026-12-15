@@ -75,7 +75,7 @@ The sidebar (`BlogSidebar`) shows on every index page: **Quick links** ("All pos
 
 ## 🎨 Themes
 
-One codebase, several sites: each deploy picks a theme with `PUBLIC_THEME` (default `sensatempo`), a folder in `src/themes/<name>/`. `src/styles/global.css` imports its `theme.css` through the `~theme` alias (`astro.config.mjs`), so a build ships only that theme.
+One codebase, several sites: each deploy picks a theme with `PUBLIC_THEME` (default `default`), a folder in `src/themes/<name>/`. `src/styles/global.css` imports its `theme.css` through the `~theme` alias (`astro.config.mjs`), so a build ships only that theme.
 
 | Theme        | Look                                                                                   |
 | :----------- | :------------------------------------------------------------------------------------- |
@@ -88,7 +88,7 @@ One codebase, several sites: each deploy picks a theme with `PUBLIC_THEME` (defa
 - **Header content** comes from `layout/navbar`: `logo`, optional `title` (site name) and `tagline`. Empty fields render nothing.
 - **Contrast:** `src/themes/themes.test.ts` checks every theme's role colors (6-digit hex) against WCAG AA (`pnpm test`).
 - **Favicon:** `src/themes/<name>/favicon.svg`, served at `/favicon.svg` (`src/pages/favicon.svg.ts`).
-- **Adding a theme:** copy a theme folder, change the values, run `pnpm test`, build with `PUBLIC_THEME=<name>`. An unknown theme fails the build.
+- **Adding a theme:** themes are managed outside this repo and installed at build time with `pnpm theme:add <folder> [name]` (copies it to `src/themes/<name>/`). Start from `src/themes/default`, run `pnpm test`, build with `PUBLIC_THEME=<name>`. An unknown theme fails the build.
 
 ## ♿ Accessibility
 
@@ -155,7 +155,7 @@ Everything runs on **AWS (us-east-1)** and is pay-per-use: nothing bills while t
   - `PUBLIC_AVAILABLE_LANGUAGES` (default: es,en)
   - `PUBLIC_SITE_URL` (optional; this deploy's origin for canonical URLs, `og:url`, hreflang and the sitemap; default `https://sensatempo.com`)
   - `PUBLIC_ALLOW_INDEXING` (optional; `true` lets search engines index the deploy, never the preview; default noindex)
-  - `PUBLIC_THEME` (optional; folder in `src/themes/`; default `sensatempo`)
+  - `PUBLIC_THEME` (optional; folder in `src/themes/`; default `default`)
   - `PUBLIC_SITE_NAME`, `PUBLIC_SITE_DESCRIPTION` (optional; fallbacks where Storyblok `layout/seo` isn't read: navbar labels, home `<h1>`, 404; default `SensaTempo` and empty)
   - `PUBLIC_TURNSTILE_SITE_KEY` (optional; empty uses Cloudflare's always-pass test key, which the real secret rejects)
   - `PUBLIC_PRIVACY_CONTROLLER`, `PUBLIC_PRIVACY_EMAIL` (optional; both set → `/<lang>/privacy/` page and a footer link; the text is shared by every site, `src/components/PrivacyNotice.astro`), `PUBLIC_DATA_REGION` (AWS region named in it; CI passes `AWS_REGION`; default `us-east-1`)
@@ -213,7 +213,7 @@ Set up each environment (Settings → Environments), with **Deployment branches:
 | `SITE`                                              | `sensatempo`                             | `kevinavila`                                                                                          |
 | `AWS_REGION`                                        | (default `us-east-1`)                    | `eu-central-1`                                                                                        |
 | `AWS_CF_DIST_ID`                                    | Terraform `cloudfront_distribution_id`   | `kevinavila.cloudfront_distribution_id`                                                               |
-| `PUBLIC_THEME`                                      | (default)                                | `kevin`                                                                                               |
+| `PUBLIC_THEME`                                      | `sensatempo`                             | `kevin`                                                                                               |
 | `PUBLIC_SITE_NAME`, `PUBLIC_SITE_DESCRIPTION`       | optional                                 | `Kevin Avila`, optional                                                                               |
 | `PUBLIC_SITE_URL`, `PREVIEW_SITE_URL`               | CloudFront URLs                          | `https://kevinavila.pro`, `https://preview.kevinavila.pro` (CloudFront URLs until the domain is live) |
 | `PUBLIC_ALLOW_INDEXING`                             | `false` until a real domain              | `false` until launch                                                                                  |

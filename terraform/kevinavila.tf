@@ -59,10 +59,11 @@ module "kevinavila" {
     aws.us_east_1 = aws
   }
 
-  name              = "kevinavila"
-  display_name      = "Kevin Avila"
-  metric_namespace  = "KevinAvila"
-  github_repository = var.github_repository
+  name                = "kevinavila"
+  display_name        = "Kevin Avila"
+  metric_namespace    = "KevinAvila"
+  github_repositories = [var.github_repository]
+  dispatch_repository = var.github_repository
   contact_allowed_origins = [
     "https://kevinavila.pro",
     "https://preview.kevinavila.pro",

@@ -135,10 +135,11 @@ module "sensatempo" {
     aws.us_east_1 = aws
   }
 
-  name              = "sensatempo"
-  display_name      = "SensaTempo"
-  metric_namespace  = "SensaTempo"
-  github_repository = var.github_repository
+  name                = "sensatempo"
+  display_name        = "SensaTempo"
+  metric_namespace    = "SensaTempo"
+  github_repositories = [var.github_repository]
+  dispatch_repository = var.github_repository
   # Created before the module existed; renaming would replace the role
   preview_role_name = "preview_lambda_role"
   contact_allowed_origins = [

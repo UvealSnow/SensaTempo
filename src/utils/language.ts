@@ -4,7 +4,7 @@
 /**
  * Language prefix of `path` if it's available; else `es` when the browser's most preferred language
  * is Spanish (`es`, `es-*`), else `en`.
- * Same rule as `prefersSpanish` in the `sensatempo-rewrite-index` CloudFront Function
+ * Same rule as `prefersSpanish` in the `<site>-rewrite-index` CloudFront Function
  * (terraform/main.tf), which redirects `/`: keep them in sync.
  */
 export function pickLanguage(

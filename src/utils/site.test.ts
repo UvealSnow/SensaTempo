@@ -9,7 +9,7 @@ import {
   themeName,
 } from './site.ts';
 
-test('siteUrl normalizes to an origin and defaults to sensatempo.com', () => {
+test('siteUrl normalizes to an origin and defaults to localhost', () => {
   assert.equal(
     siteUrl({ PUBLIC_SITE_URL: 'https://d1.cloudfront.net/' }),
     'https://d1.cloudfront.net'
@@ -18,7 +18,7 @@ test('siteUrl normalizes to an origin and defaults to sensatempo.com', () => {
     siteUrl({ PUBLIC_SITE_URL: ' https://blog.example.com/x ' }),
     'https://blog.example.com'
   );
-  assert.equal(siteUrl({}), 'https://sensatempo.com');
+  assert.equal(siteUrl({}), 'http://localhost:4321');
   assert.throws(() => siteUrl({ PUBLIC_SITE_URL: 'nope' }), /absolute URL/);
 });
 
@@ -50,16 +50,16 @@ test('robotsTxt allows crawling and lists the sitemap only when indexing', () =>
   );
 });
 
-test('themeName defaults to sensatempo and rejects paths', () => {
-  assert.equal(themeName({}), 'sensatempo');
+test('themeName defaults to default and rejects paths', () => {
+  assert.equal(themeName({}), 'default');
   assert.equal(themeName({ PUBLIC_THEME: ' kevin ' }), 'kevin');
   assert.throws(() => themeName({ PUBLIC_THEME: '../secrets' }));
   assert.throws(() => themeName({ PUBLIC_THEME: 'Kevin' }));
 });
 
 test('siteName and siteDescription come from env with fallbacks', () => {
-  assert.equal(siteName({}), 'SensaTempo');
-  assert.equal(siteName({ PUBLIC_SITE_NAME: ' Kevin Avila ' }), 'Kevin Avila');
+  assert.equal(siteName({}), 'Site');
+  assert.equal(siteName({ PUBLIC_SITE_NAME: ' Acme Studio ' }), 'Acme Studio');
   assert.equal(siteDescription({}), '');
   assert.equal(siteDescription({ PUBLIC_SITE_DESCRIPTION: 'Notes' }), 'Notes');
 });
