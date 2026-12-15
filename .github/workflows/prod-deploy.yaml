@@ -27,7 +27,6 @@ permissions:
 env:
   # Every site built from this repo; each has a GitHub Environment of the same name (README "Sites in CI")
   SITES: '["sensatempo","kevinavila"]'
-  AWS_ACCOUNT_ID: '221135164152'
 
 jobs:
   # A Storyblok publish rebuilds its own site; pushes and manual deploys rebuild the chosen (or all) sites
@@ -122,7 +121,7 @@ jobs:
       - uses: aws-actions/configure-aws-credentials@v4
         if: steps.ready.outputs.ok == 'true'
         with:
-          role-to-assume: arn:aws:iam::${{ env.AWS_ACCOUNT_ID }}:role/${{ matrix.site }}-github-deploy
+          role-to-assume: arn:aws:iam::${{ secrets.AWS_ACCOUNT_ID }}:role/${{ matrix.site }}-github-deploy
           aws-region: ${{ vars.AWS_REGION || 'us-east-1' }}
 
       # Build secrets live in SSM Parameter Store, not GitHub (see README "Secrets")

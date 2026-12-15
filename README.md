@@ -137,11 +137,6 @@ Everything runs on **AWS (us-east-1)** and is pay-per-use: nothing bills while t
 | **Preview**    | **Lambda** (zip, Node 24, arm64) + **Lambda Web Adapter** layer, behind its own CloudFront | `preview-deploy.yaml` on push to `main` | SSR build for Storyblok editors: draft content fetched per request, Visual Editor bridge, HTTP Basic Auth (`src/middleware.ts`).                            |
 | **Local QA**   | **Nginx** in Docker                                                                        | `make run-prod-preview`                 | Serves the static production build on http://localhost:8080.                                                                                                |
 
-**Temporary URLs** (no custom domain yet):
-
-- Production: https://d1fr6xerqueq2v.cloudfront.net
-- Preview: https://d22dvpdtgdplg6.cloudfront.net/ (basic auth; Storyblok preview URL: `https://d22dvpdtgdplg6.cloudfront.net/es/`)
-
 **Deploying any branch:** Actions → _Deploy branch_ → _Run workflow_. Keep "Use workflow from" on `main` (the AWS role only trusts `main`), enter the branch, tag or SHA in **ref** and pick **target** (`preview`, `production` or `both`). The deploy stays until the next one; any push to `main` redeploys `main`. Production publishes what it's serving at `/version.json`; to roll back, run it again with `ref=main`.
 
 **Publishing content rebuilds production:** a Storyblok webhook (story published, unpublished, deleted or moved; datasource entries saved or deleted) calls that site's `<site>-storyblok-webhook` Lambda (`terraform/webhook/index.mjs`). It requires the webhook secret, either as the `webhook-signature` header (HMAC-SHA1 of the body; paid Storyblok plans) or as `?key=<secret>` in the URL (the free plan has no secret field), and sends a `storyblok-publish` `repository_dispatch` (with its `site`) to GitHub, which runs `prod-deploy.yaml` on `main` for that site only (~1–2 min). Bursts queue into at most one extra build. After the build, `pnpm check:links` reports broken internal links as warnings (it doesn't block the deploy). This replaces any branch deployed to production. `/version.json` shows the `trigger` (`push`, `dispatch` or `storyblok:<action> <full_slug>`). Storyblok setup: Settings → Webhooks, URL = Terraform output `storyblok_webhook_url` + `?key=<secret>` (secret = `/<site>/storyblok/webhook-secret`); on a paid plan put the secret in the secret field instead.
@@ -226,6 +221,8 @@ Set up each environment (Settings → Environments), with **Deployment branches:
 | `PUBLIC_CF_ANALYTICS_TOKEN`                         | its token                                | its own token, or leave unset at both levels                                                          |
 | `PUBLIC_PRIVACY_CONTROLLER`, `PUBLIC_PRIVACY_EMAIL` | who is responsible, public contact email | same                                                                                                  |
 
+**Environment secret:** `AWS_ACCOUNT_ID`, the account holding the site's deploy role.
+
 **Repository-level variables** (shared by all sites; not secret): `PUBLIC_DEFAULT_LANGUAGE`, `PUBLIC_AVAILABLE_LANGUAGES`. Keep site-specific values out of the repository level, since every environment would inherit them. These make each deploy self-describing: pointing a deploy at another domain (or another Storyblok space) needs no code change.
 
 **PR checks** (`pr-checks.yaml`, every pull request): format, lint and tests, then one static build per folder in `src/themes/`, each followed by `tsc` (it needs the types the build generates) and a non-blocking link check. Builds read published content with the `STORYBLOK_PUBLIC_TOKEN` repository secret; PRs from forks don't get secrets, so they skip the builds. Set or rotate the secret from SSM without printing it:
@@ -242,7 +239,7 @@ aws ssm get-parameter --name /sensatempo/storyblok/public-token --with-decryptio
 
 ### ☁️ Terraform (AWS)
 
-Infrastructure lives under **`terraform/`**. State is stored remotely in the `sensatempo-tfstate-221135164152` S3 bucket (versioned, S3-native locking). That bucket was created once by hand, as were the SSM parameters above.
+Infrastructure lives under **`terraform/`**. State is stored remotely in an S3 bucket (versioned, S3-native locking). That bucket was created once by hand, as were the SSM parameters above.
 
 **One module per site:** `terraform/modules/site` holds everything one site needs (the resources below), prefixed with the module's `name` (`sensatempo-…`) and reading its secrets from SSM `/<name>/…`. `terraform/main.tf` holds the account-wide pieces (GitHub OIDC provider, S3 Origin Access Control, the alerts SNS topic and the budget) and one `module` block per site; one `pnpm tf:apply` covers every site. `moved.tf` maps the pre-module addresses for existing states.
 

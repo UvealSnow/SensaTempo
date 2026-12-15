@@ -3,7 +3,7 @@ import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import { composeEmail, createHandler, LIMITS, validate } from './index.mjs';
 
-const ORIGIN = 'https://d1fr6xerqueq2v.cloudfront.net';
+const ORIGIN = 'https://d111111abcdef8.cloudfront.net';
 const env = {
   ALLOWED_ORIGINS: `${ORIGIN},https://sensatempo.com`,
   TURNSTILE_SECRET: 'secret',
@@ -27,7 +27,7 @@ const event = (body, { origin = ORIGIN, method = 'POST', raw } = {}) => ({
 });
 
 function setup({
-  check = { success: true, hostname: 'd1fr6xerqueq2v.cloudfront.net' },
+  check = { success: true, hostname: 'd111111abcdef8.cloudfront.net' },
   sendError,
 } = {}) {
   const calls = { verify: [], send: [] };
@@ -171,7 +171,7 @@ test('sends from CONTACT_SENDER with SENDER_NAME when set', async () => {
     },
     verify: async () => ({
       success: true,
-      hostname: 'd1fr6xerqueq2v.cloudfront.net',
+      hostname: 'd111111abcdef8.cloudfront.net',
     }),
     send: async (mail) => calls.push(mail),
   });
