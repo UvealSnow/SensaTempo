@@ -24,6 +24,10 @@ const REGIONS: Record<string, { es: string; en: string }> = {
     es: 'Fráncfort, Alemania (Unión Europea)',
     en: 'Frankfurt, Germany (European Union)',
   },
+  'mx-central-1': {
+    es: 'Querétaro, México',
+    en: 'Querétaro, Mexico',
+  },
   'us-east-1': {
     es: 'Virginia, Estados Unidos',
     en: 'Virginia, United States',

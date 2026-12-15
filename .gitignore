@@ -43,7 +43,7 @@ crash.log
 
 # Lambda packages
 preview-lambda.zip
-terraform/.build/
+terraform/**/.build/
 
 # Terraform plan files
 tfplan
