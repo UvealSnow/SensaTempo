@@ -191,7 +191,7 @@ Secrets live in **AWS SSM Parameter Store** as `SecureString`s (free standard ti
 | `/sensatempo/contact/recipient`           | Contact form recipient and sender (`String`); verified in SES by Terraform                          |
 | `/sensatempo/contact/turnstile-secret`    | Cloudflare Turnstile secret key, checked by the contact Lambda                                      |
 
-**Dispatch token:** a fine-grained GitHub PAT limited to this repository with only `Contents: read & write` (what `repository_dispatch` needs). Fine-grained PATs expire after at most 1 year: note the expiry date, then rotate by creating a new token, updating the parameter and running `pnpm tf:apply`. Until then publishes fail with 502 in Storyblok's webhook log.
+**Dispatch token:** a fine-grained GitHub PAT limited to this repository with only `Contents: read & write` (what `repository_dispatch` needs). Fine-grained PATs expire after at most 1 year: note the expiry date, then rotate by creating a new token, updating the parameter and running `terraform apply`. Until then publishes fail with 502 in Storyblok's webhook log.
 
 Create or rotate a value (Terraform only reads these, so values never appear in code):
 
@@ -200,7 +200,7 @@ aws ssm put-parameter --region us-east-1 --type SecureString --overwrite \
   --name /sensatempo/storyblok/preview-token --value '<token>'
 ```
 
-After rotating the preview token, the basic auth values or the webhook parameters, run `pnpm tf:apply` to push them to the Lambda. Locally, builds read the tokens from `.env`.
+After rotating the preview token, the basic auth values or the webhook parameters, run `terraform apply` to push them to the Lambda. Locally, builds read the tokens from `.env`.
 
 **Storyblok Visual Editor:** the preview loads the Storyblok bridge (static builds don't). The editor iframe can't answer the basic auth prompt, so `src/middleware.ts` also lets in requests carrying a valid `_storyblok_tk` (sha1 of `space_id:preview_token:timestamp`, at most 1 hour old) and swaps it for a signed 8-hour session cookie (`SameSite=None; Partitioned`), so links clicked inside the editor keep working. In Storyblok, set the preview URL to `<preview_url>/es/` (the CloudFront one: Function URLs reject the editor's `_storyblok_tk[...]` query keys, so a CloudFront Function percent-encodes them) and the `home` story's real path to `/`.
 
@@ -231,7 +231,7 @@ Set up each environment (Settings → Environments), with **Deployment branches:
 aws ssm get-parameter --name /sensatempo/storyblok/public-token --with-decryption --query Parameter.Value --output text | gh secret set STORYBLOK_PUBLIC_TOKEN
 ```
 
-**Contact form:** pages post JSON to `/api/contact`, which both CloudFront distributions route to the `sensatempo-contact` Lambda (`terraform/contact/index.mjs`). It accepts only the allowed origins (`contact_allowed_origins` in `terraform/variables.tf`), drops honeypot submissions, validates the fields, verifies the [Cloudflare Turnstile](https://developers.cloudflare.com/turnstile/) token and sends the message with SES to `/sensatempo/contact/recipient` (Reply-To = the visitor). It never answers 403/404 (prod CloudFront turns those into the 404 page). **Changing the recipient:** `aws ssm put-parameter --type String --overwrite --name /sensatempo/contact/recipient --value <email>`, `pnpm tf:apply`, then click the verification link SES emails to that address. SES is in the sandbox (verified addresses only, 200 emails/day), which is enough while the recipient is also the sender.
+**Contact form:** pages post JSON to `/api/contact`, which both CloudFront distributions route to the `sensatempo-contact` Lambda (`terraform/contact/index.mjs`). It accepts only the allowed origins (module input `contact_allowed_origins`), drops honeypot submissions, validates the fields, verifies the [Cloudflare Turnstile](https://developers.cloudflare.com/turnstile/) token and sends the message with SES to `/sensatempo/contact/recipient` (Reply-To = the visitor). It never answers 403/404 (prod CloudFront turns those into the 404 page). **Changing the recipient:** `aws ssm put-parameter --type String --overwrite --name /sensatempo/contact/recipient --value <email>`, `terraform apply`, then click the verification link SES emails to that address. SES is in the sandbox (verified addresses only, 200 emails/day), which is enough while the recipient is also the sender.
 
 **Analytics:** [Cloudflare Web Analytics](https://developers.cloudflare.com/web-analytics/) (cookieless page views, referrers, countries, Core Web Vitals; no consent banner, no custom events). `src/components/layout/Analytics.astro` adds the beacon to production builds only, when `PUBLIC_CF_ANALYTICS_TOKEN` is set; the preview and `pnpm dev` never load it.
 
@@ -239,46 +239,46 @@ aws ssm get-parameter --name /sensatempo/storyblok/public-token --with-decryptio
 
 ### ☁️ Terraform (AWS)
 
-Infrastructure lives under **`terraform/`**. State is stored remotely in an S3 bucket (versioned, S3-native locking). That bucket was created once by hand, as were the SSM parameters above.
+This repo ships a module, not a deployment: **`terraform/modules/site`** holds everything one site needs, prefixed with its `name` (`<name>-…`) and reading its secrets from SSM `/<name>/…`. Call it from your own root at a tag:
 
-**One module per site:** `terraform/modules/site` holds everything one site needs (the resources below), prefixed with the module's `name` (`sensatempo-…`) and reading its secrets from SSM `/<name>/…`. `terraform/main.tf` holds the account-wide pieces (GitHub OIDC provider, S3 Origin Access Control, the alerts SNS topic and the budget) and one `module` block per site; one `pnpm tf:apply` covers every site. `moved.tf` maps the pre-module addresses for existing states.
+```hcl
+module "example" {
+  source = "git::https://github.com/<owner>/<repo>.git//terraform/modules/site?ref=<tag>"
+  providers = {
+    aws           = aws          # region the site runs in
+    aws.us_east_1 = aws.us_east_1 # CloudFront certificates
+  }
 
-**Custom domain** (module `domain` + `zone_id`): an ACM certificate for `<domain>`, `www.` and `preview.`, validated through the Route 53 zone. `attach_domain = true` (only once the zone's nameservers are live) puts prod on `<domain>` + `www.` (redirected to the bare domain by the rewrite function) and the preview on `preview.<domain>`. `ses_domain = true` verifies the domain in SES (DKIM + `mail.<domain>` MAIL FROM records) and the contact form sends from `noreply@<domain>`.
-
-**Regions:** a site runs in its module's default provider region: SensaTempo in `us-east-1`, kevinavila in Frankfurt (`eu-central-1`, provider `aws.frankfurt`). That covers its bucket, Lambdas, SES, SSM parameters and alarms (each region has its own `sensatempo-alerts` topic). CloudFront, IAM and Route 53 are global, and CloudFront's certificates always live in `us-east-1` (the module's `aws.us_east_1` provider). The Terraform state stays in `us-east-1`.
-
-**kevinavila.pro** (`terraform/kevinavila.tf`, theme `kevin`, Frankfurt): the Route 53 zone with the Zoho mail records (MX, SPF), DMARC (`p=none`) and optional Zoho DKIM (`kevinavila_zoho_dkim`), plus `module "kevinavila"`. Before the first apply, create its SSM parameters **in `eu-central-1`** (same meaning as SensaTempo's):
-
-- `/kevinavila/storyblok/public-token`, `/kevinavila/storyblok/preview-token`, `/kevinavila/storyblok/webhook-secret` (SecureString)
-- `/kevinavila/preview/basic-auth-user`, `/kevinavila/preview/basic-auth-password` (SecureString)
-- `/kevinavila/github/dispatch-token` (SecureString; the same fine-grained PAT as SensaTempo's works)
-- `/kevinavila/contact/recipient` (String, e.g. `hola@kevinavila.pro`), `/kevinavila/contact/turnstile-secret` (SecureString)
-
-Going live: `pnpm tf:apply` → set GoDaddy's nameservers to the `kevinavila_name_servers` output (DNSSEC off first) → once they resolve, apply with `kevinavila_domain_live = true` (e.g. `terraform.tfvars`, git-ignored). The certificate and SES records validate on their own as soon as the zone is live.
-
-| Area           | Resources                                                                                                                                                                                                                          |
-| :------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Production** | Private S3 bucket, CloudFront distribution (Origin Access Control, managed caching policy, `PriceClass_100`, `/404.html` error page), CloudFront Function for index rewrites.                                                      |
-| **Preview**    | Lambda function (zip, `nodejs24.x`, arm64, Lambda Web Adapter layer), Function URL, CloudFront distribution in front (no caching), IAM role, CloudWatch log group (14-day retention).                                              |
-| **Webhook**    | `sensatempo-storyblok-webhook` Lambda (Node 24, arm64, 128 MB, max 2 concurrent), public Function URL, IAM role (logs only), CloudWatch log group (14-day retention).                                                              |
-| **Contact**    | `sensatempo-contact` Lambda (Node 24, arm64, 128 MB, max 2 concurrent) behind `/api/contact` on both distributions, SES email identity for the recipient, IAM role (logs + `ses:SendEmail` on that identity), log group (14 days). |
-| **CI**         | GitHub OIDC provider and the `sensatempo-github-deploy` role. Only workflows on `main` can assume it; it can read `/sensatempo/storyblok/*`, sync the bucket, invalidate CloudFront and update the Lambda code.                    |
-
-```bash
-pnpm tf:init
-pnpm tf:plan
-pnpm tf:apply
+  name                = "example"
+  display_name        = "Example"
+  github_repositories = ["acme/sites"] # repos whose main/environment may deploy
+  dispatch_repository = "acme/sites"   # repo the Storyblok webhook dispatches to
+  # see variables.tf for the rest
+}
 ```
 
-**Alerts** (email via SNS topic `sensatempo-alerts`; confirm the subscription email once):
+The root provides the account-wide pieces the module takes as inputs: the GitHub OIDC provider, an S3 Origin Access Control and an SNS alerts topic.
 
-- `sensatempo-webhook-too-many-rebuilds`: > 30 webhook-triggered rebuilds in 1 hour
-- `sensatempo-webhook-unauthorized`: > 50 rejected (401) webhook calls in 5 minutes
-- `sensatempo-webhook-failed`: any failed dispatch to GitHub (usually an expired dispatch token)
-- `sensatempo-contact-failed`: SES refused a contact message (recipient not verified, sandbox limit)
-- `sensatempo-contact-too-many`: > 20 contact messages in 1 hour
-- Budget `sensatempo-monthly`: forecast or actual spend over $5/month on resources tagged `project=sensatempo` (every resource here, via the providers' `default_tags`; the `project` cost-allocation tag is activated by Terraform)
+**Custom domain** (`domain` + `zone_id`): an ACM certificate for `<domain>`, `www.` and `preview.`, validated through the Route 53 zone. `attach_domain = true` (only once the zone's nameservers are live) puts prod on `<domain>` + `www.` (redirected to the bare domain by the rewrite function) and the preview on `preview.<domain>`. `ses_domain = true` verifies the domain in SES (DKIM + `mail.<domain>` MAIL FROM records) and the contact form sends from `noreply@<domain>`.
 
-**Outputs:** `cloudfront_domain`, `cloudfront_distribution_id`, `prod_bucket`, `preview_url`, `preview_lambda_url`, `github_deploy_role_arn`, `storyblok_webhook_url`.
+**Regions:** the site's bucket, Lambdas, SES, SSM parameters and alarms live in the module's default provider region. CloudFront, IAM and Route 53 are global; CloudFront's certificates always live in `us-east-1`.
 
-Terraform creates the Lambda with placeholder code and ignores code changes afterwards. Real code is deployed by CI or `make deploy-preview`, so `terraform apply` never rolls it back.
+| Area           | Resources                                                                                                                                                                                                                |
+| :------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Production** | Private S3 bucket, CloudFront distribution (Origin Access Control, managed caching policy, `PriceClass_100`, `/404.html` error page), CloudFront Function for index rewrites.                                            |
+| **Preview**    | Lambda function (zip, `nodejs24.x`, arm64, Lambda Web Adapter layer), Function URL, CloudFront distribution in front (no caching), IAM role, CloudWatch log group (14-day retention).                                    |
+| **Webhook**    | `<name>-storyblok-webhook` Lambda (Node 24, arm64, 128 MB, max 2 concurrent), public Function URL, IAM role (logs only), CloudWatch log group (14-day retention).                                                        |
+| **Contact**    | `<name>-contact` Lambda (Node 24, arm64, 128 MB, max 2 concurrent) behind `/api/contact` on both distributions, SES identity, IAM role (logs + `ses:SendEmail` on that identity), log group (14 days).                   |
+| **CI**         | The `<name>-github-deploy` role. Only `main` or the `<name>` environment of the listed repositories can assume it; it can read `/<name>/storyblok/*`, sync the bucket, invalidate CloudFront and update the Lambda code. |
+
+**Alerts** (to the alerts topic):
+
+- `<name>-webhook-too-many-rebuilds`: > 30 webhook-triggered rebuilds in 1 hour
+- `<name>-webhook-unauthorized`: > 50 rejected (401) webhook calls in 5 minutes
+- `<name>-webhook-failed`: any failed dispatch to GitHub (usually an expired dispatch token)
+- `<name>-contact-failed`: SES refused a contact message (recipient not verified, sandbox limit)
+- `<name>-contact-too-many`: > 20 contact messages in 1 hour
+
+**Outputs:** see `terraform/modules/site/outputs.tf` (`site_url`, `cloudfront_distribution_id`, `prod_bucket`, `preview_url`, `github_deploy_role_arn`, `storyblok_webhook_url`, …).
+
+Terraform creates the preview Lambda with placeholder code and ignores code changes afterwards. Real code is deployed by CI or `make deploy-preview`, so `terraform apply` never rolls it back.
