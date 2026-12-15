@@ -3,13 +3,13 @@ import { test } from 'node:test';
 import { privacyPath, privacyProfile } from './privacy.ts';
 
 const base = {
-  PUBLIC_PRIVACY_CONTROLLER: 'Kevin Avila',
+  PUBLIC_PRIVACY_CONTROLLER: 'Acme Studio',
   PUBLIC_PRIVACY_EMAIL: 'hola@example.com',
 };
 
 test('privacyProfile is null without a controller or an email', () => {
   assert.equal(privacyProfile({}), null);
-  assert.equal(privacyProfile({ PUBLIC_PRIVACY_CONTROLLER: 'Kevin' }), null);
+  assert.equal(privacyProfile({ PUBLIC_PRIVACY_CONTROLLER: 'Acme' }), null);
   assert.equal(privacyProfile({ PUBLIC_PRIVACY_EMAIL: 'a@b.co' }), null);
 });
 

@@ -34,7 +34,7 @@ test('shareImage takes the first asset with a file and crops it to 1200×630 JPE
 });
 
 test('seoDefaults reads the story and falls back per field', () => {
-  const fallback = { siteName: 'SensaTempo', description: 'Fotos' };
+  const fallback = { siteName: 'Acme', description: 'Fotos' };
   assert.deepEqual(seoDefaults(null, fallback), {
     ...fallback,
     image: undefined,
@@ -45,25 +45,24 @@ test('seoDefaults reads the story and falls back per field', () => {
       site_name: ' Mi blog ',
       description: '',
       image: asset('share'),
-      x_handle: 'kevin',
+      x_handle: 'acme',
     },
     fallback
   );
   assert.equal(defaults.siteName, 'Mi blog');
   assert.equal(defaults.description, 'Fotos');
   assert.equal(defaults.image?.alt, 'Alt share');
-  assert.equal(defaults.xHandle, '@kevin');
+  assert.equal(defaults.xHandle, '@acme');
   assert.equal(
-    seoDefaults({ x_handle: '@kevin', image: { filename: '' } }, fallback)
-      .image,
+    seoDefaults({ x_handle: '@acme', image: { filename: '' } }, fallback).image,
     undefined
   );
 });
 
 test('fullTitle, ogLocale and jsonLd', () => {
-  assert.equal(fullTitle('Blog', 'SensaTempo'), 'Blog · SensaTempo');
-  assert.equal(fullTitle(undefined, 'SensaTempo'), 'SensaTempo');
-  assert.equal(fullTitle('SensaTempo', 'SensaTempo'), 'SensaTempo');
+  assert.equal(fullTitle('Blog', 'Acme'), 'Blog · Acme');
+  assert.equal(fullTitle(undefined, 'Acme'), 'Acme');
+  assert.equal(fullTitle('Acme', 'Acme'), 'Acme');
   assert.equal(ogLocale('es'), 'es_MX');
   assert.equal(ogLocale('fr'), 'fr');
   assert.equal(jsonLd({ name: '</script>' }), '{"name":"\\u003c/script>"}');
@@ -112,7 +111,7 @@ test('structuredData builds WebSite, CollectionPage and BlogPosting', () => {
   const ctx = {
     url: 'https://a.com/es/x/',
     siteUrl: 'https://a.com',
-    siteName: 'SensaTempo',
+    siteName: 'Acme',
     lang: 'es',
     title: 'Luz',
     description: 'Una tarde',
@@ -123,7 +122,7 @@ test('structuredData builds WebSite, CollectionPage and BlogPosting', () => {
     url: 'https://a.com/es/x/',
     inLanguage: 'es',
     description: 'Una tarde',
-    name: 'SensaTempo',
+    name: 'Acme',
   });
   assert.equal(structuredData({ ...ctx, type: 'CollectionPage' }).name, 'Luz');
   const post = structuredData({

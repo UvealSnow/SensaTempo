@@ -35,7 +35,7 @@ const theme = themeName({
 const themeDir = new URL(`./src/themes/${theme}`, import.meta.url).pathname;
 if (!existsSync(`${themeDir}/theme.css`)) {
   throw new Error(
-    `PUBLIC_THEME "${theme}" has no src/themes/${theme}/theme.css`
+    `PUBLIC_THEME "${theme}" has no src/themes/${theme}/theme.css (install it with pnpm theme:add <folder>)`
   );
 }
 

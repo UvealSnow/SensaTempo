@@ -431,10 +431,12 @@ resource "aws_iam_role" "github_deploy" {
           "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com"
           # Deploy jobs run in this site's GitHub Environment, which only allows the main branch
           # (README "Sites in CI"); the ref:main subject covers jobs without an environment
-          "token.actions.githubusercontent.com:sub" = [
-            "repo:${var.github_repository}:environment:${var.name}",
-            "repo:${var.github_repository}:ref:refs/heads/main",
-          ]
+          "token.actions.githubusercontent.com:sub" = flatten([
+            for repo in var.github_repositories : [
+              "repo:${repo}:environment:${var.name}",
+              "repo:${repo}:ref:refs/heads/main",
+            ]
+          ])
         }
       }
     }]
@@ -480,10 +482,10 @@ resource "aws_iam_role_policy" "github_deploy" {
 
 # --- 4. STORYBLOK PUBLISH WEBHOOK: RELAY LAMBDA -> GITHUB repository_dispatch ---
 # Storyblok can't send an Authorization header, so this verifies its webhook-signature and calls
-# GitHub's dispatches API, which runs prod-deploy.yaml on main. Code: webhook/index.mjs (no deps).
+# GitHub's dispatches API, which runs the dispatch repository's prod deploy on main. Code: webhook/index.mjs (no deps).
 # SSM parameters, created by hand like the ones above:
 #   /<name>/storyblok/webhook-secret   also entered in Storyblok's webhook settings
-#   /<name>/github/dispatch-token      fine-grained PAT, this repo only, Contents: read & write
+#   /<name>/github/dispatch-token      fine-grained PAT, the dispatch repository only, Contents: read & write
 
 locals {
   webhook_function_name = "${var.name}-storyblok-webhook"
@@ -545,6 +547,7 @@ resource "aws_lambda_function" "storyblok_webhook" {
   environment {
     variables = {
       SITE                     = var.name
+      GITHUB_REPOSITORY        = var.dispatch_repository
       STORYBLOK_WEBHOOK_SECRET = data.aws_ssm_parameter.storyblok_webhook_secret.value
       GITHUB_DISPATCH_TOKEN    = data.aws_ssm_parameter.github_dispatch_token.value
     }

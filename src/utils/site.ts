@@ -2,9 +2,9 @@
 // astro imports): astro.config.mjs and `node --test` load it directly.
 import { isPreviewMode } from './storyblok.ts';
 
-const DEFAULT_SITE_URL = 'https://sensatempo.com';
-const DEFAULT_THEME = 'sensatempo';
-const DEFAULT_SITE_NAME = 'SensaTempo';
+const DEFAULT_SITE_URL = 'http://localhost:4321';
+const DEFAULT_THEME = 'default';
+const DEFAULT_SITE_NAME = 'Site';
 
 interface SiteEnv {
   PUBLIC_SITE_URL?: string;
