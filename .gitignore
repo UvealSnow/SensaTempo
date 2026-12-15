@@ -58,3 +58,7 @@ tfplan
 .claude/worktrees/
 .cache/
 coverage/
+
+# Themes are installed at build time (pnpm theme:add); only the default ships here
+/src/themes/*/
+!/src/themes/default/
