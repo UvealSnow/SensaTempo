@@ -39,3 +39,7 @@ output "site_url" {
 output "region" {
   value = data.aws_region.current.region
 }
+
+output "compute_region" {
+  value = data.aws_region.compute.region
+}
