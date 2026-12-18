@@ -15,6 +15,11 @@ data "aws_caller_identity" "current" {}
 # The site's region (the module's default provider); CloudFront, IAM and Route 53 are global
 data "aws_region" "current" {}
 
+# Where the Lambdas, their logs and alarms, and SES live (var.compute_region, else the site's region)
+data "aws_region" "compute" {
+  region = var.compute_region
+}
+
 # --- 0. SECRETS: SSM PARAMETER STORE (SecureString, free standard tier) ---
 # Created once by hand so values never live in code (see README "Secrets"); Terraform only reads them.
 #   /<name>/storyblok/public-token         read by CI to build the static site (published content)
@@ -238,6 +243,7 @@ resource "aws_iam_role_policy_attachment" "lambda_logs" {
 
 # Created up front so logs expire instead of being kept (and billed) forever
 resource "aws_cloudwatch_log_group" "preview_ssr" {
+  region            = var.compute_region
   name              = "/aws/lambda/${local.preview_function_name}"
   retention_in_days = 14
 }
@@ -254,6 +260,7 @@ data "archive_file" "preview_placeholder" {
 }
 
 resource "aws_lambda_function" "preview_ssr" {
+  region        = var.compute_region
   function_name = local.preview_function_name
   role          = aws_iam_role.lambda_exec.arn
   runtime       = "nodejs24.x"
@@ -264,7 +271,7 @@ resource "aws_lambda_function" "preview_ssr" {
   source_code_hash = data.archive_file.preview_placeholder.output_base64sha256
 
   # Runs run.sh as a normal Node server and translates Lambda events to HTTP
-  layers = ["arn:aws:lambda:${data.aws_region.current.region}:753240598075:layer:LambdaAdapterLayerArm64:${var.lambda_web_adapter_layer_version}"]
+  layers = ["arn:aws:lambda:${data.aws_region.compute.region}:753240598075:layer:LambdaAdapterLayerArm64:${var.lambda_web_adapter_layer_version}"]
 
   timeout     = 30
   memory_size = 512
@@ -296,6 +303,7 @@ resource "aws_lambda_function" "preview_ssr" {
 
 # The public URL for Storyblok to hit (free; protected by basic auth in src/middleware.ts)
 resource "aws_lambda_function_url" "preview_url" {
+  region             = var.compute_region
   function_name      = aws_lambda_function.preview_ssr.function_name
   authorization_type = "NONE"
 }
@@ -303,6 +311,7 @@ resource "aws_lambda_function_url" "preview_url" {
 # Function URLs do not invoke the function until the resource policy allows it.
 # Without this, browsers get: {"Message":"Forbidden"...} (authorization_type NONE still needs InvokeFunctionUrl).
 resource "aws_lambda_permission" "preview_function_url_public" {
+  region                 = var.compute_region
   statement_id           = "AllowPublicFunctionUrlInvoke"
   action                 = "lambda:InvokeFunctionUrl"
   function_name          = aws_lambda_function.preview_ssr.function_name
@@ -518,6 +527,7 @@ resource "aws_iam_role_policy_attachment" "storyblok_webhook_logs" {
 }
 
 resource "aws_cloudwatch_log_group" "storyblok_webhook" {
+  region            = var.compute_region
   name              = "/aws/lambda/${local.webhook_function_name}"
   retention_in_days = 14
 }
@@ -530,6 +540,7 @@ data "archive_file" "storyblok_webhook" {
 }
 
 resource "aws_lambda_function" "storyblok_webhook" {
+  region        = var.compute_region
   function_name = local.webhook_function_name
   role          = aws_iam_role.storyblok_webhook.arn
   runtime       = "nodejs24.x"
@@ -542,7 +553,7 @@ resource "aws_lambda_function" "storyblok_webhook" {
   timeout     = 10
   memory_size = 128
   # Caps cost if the public URL is flooded; Storyblok sends one request per event
-  reserved_concurrent_executions = 2
+  reserved_concurrent_executions = var.reserved_concurrency
 
   environment {
     variables = {
@@ -561,12 +572,14 @@ resource "aws_lambda_function" "storyblok_webhook" {
 
 # Public: Storyblok can't sign AWS requests. The handler rejects anything without a valid signature.
 resource "aws_lambda_function_url" "storyblok_webhook" {
+  region             = var.compute_region
   function_name      = aws_lambda_function.storyblok_webhook.function_name
   authorization_type = "NONE"
 }
 
 # authorization_type NONE still needs the resource policy (see preview_function_url_public)
 resource "aws_lambda_permission" "storyblok_webhook_function_url_public" {
+  region                 = var.compute_region
   statement_id           = "AllowPublicFunctionUrlInvoke"
   action                 = "lambda:InvokeFunctionUrl"
   function_name          = aws_lambda_function.storyblok_webhook.function_name
@@ -588,6 +601,7 @@ locals {
 }
 
 resource "aws_cloudwatch_log_metric_filter" "storyblok_webhook" {
+  region         = var.compute_region
   for_each       = local.webhook_metrics
   name           = "storyblok-webhook-${each.key}"
   log_group_name = aws_cloudwatch_log_group.storyblok_webhook.name
@@ -603,6 +617,7 @@ resource "aws_cloudwatch_log_metric_filter" "storyblok_webhook" {
 
 # Normal editing is a handful of publishes per session; sustained spam (a leaked key) crosses this fast
 resource "aws_cloudwatch_metric_alarm" "webhook_too_many_rebuilds" {
+  region              = var.compute_region
   alarm_name          = "${var.name}-webhook-too-many-rebuilds"
   alarm_description   = "More than 30 production rebuilds triggered by the Storyblok webhook in 1 hour. If it isn't bulk publishing, rotate ${local.ssm_prefix}/storyblok/webhook-secret."
   namespace           = var.metric_namespace
@@ -618,6 +633,7 @@ resource "aws_cloudwatch_metric_alarm" "webhook_too_many_rebuilds" {
 
 # Real Storyblok calls never 401: someone is probing the URL, or the key changed without updating Storyblok
 resource "aws_cloudwatch_metric_alarm" "webhook_unauthorized" {
+  region              = var.compute_region
   alarm_name          = "${var.name}-webhook-unauthorized"
   alarm_description   = "More than 50 rejected (401) calls to the Storyblok webhook in 5 minutes."
   namespace           = var.metric_namespace
@@ -633,6 +649,7 @@ resource "aws_cloudwatch_metric_alarm" "webhook_unauthorized" {
 
 # Publishes silently not reaching prod, usually an expired <ssm_prefix>/github/dispatch-token
 resource "aws_cloudwatch_metric_alarm" "webhook_failed" {
+  region              = var.compute_region
   alarm_name          = "${var.name}-webhook-failed"
   alarm_description   = "The Storyblok webhook couldn't trigger a production rebuild (GitHub refused or was unreachable). Check the dispatch token."
   namespace           = var.metric_namespace
@@ -668,6 +685,7 @@ data "aws_ssm_parameter" "turnstile_secret" {
 
 # AWS emails a verification link; SES won't send from or (in the sandbox) to it until it's clicked
 resource "aws_sesv2_email_identity" "contact" {
+  region = var.compute_region
   # A verified domain (ses_domain) already covers a recipient on that domain
   count          = local.ses_domain ? 0 : 1
   email_identity = data.aws_ssm_parameter.contact_recipient.value
@@ -704,6 +722,7 @@ resource "aws_iam_role_policy" "contact_send" {
 }
 
 resource "aws_cloudwatch_log_group" "contact" {
+  region            = var.compute_region
   name              = "/aws/lambda/${local.contact_function_name}"
   retention_in_days = 14
 }
@@ -715,6 +734,7 @@ data "archive_file" "contact" {
 }
 
 resource "aws_lambda_function" "contact" {
+  region        = var.compute_region
   function_name = local.contact_function_name
   role          = aws_iam_role.contact.arn
   runtime       = "nodejs24.x"
@@ -726,7 +746,7 @@ resource "aws_lambda_function" "contact" {
 
   timeout                        = 10
   memory_size                    = 128
-  reserved_concurrent_executions = 2
+  reserved_concurrent_executions = var.reserved_concurrency
 
   environment {
     variables = merge(
@@ -749,11 +769,13 @@ resource "aws_lambda_function" "contact" {
 # Public, like the webhook: CloudFront forwards visitors' requests unsigned. The handler checks the
 # Origin header and a Turnstile token before sending anything.
 resource "aws_lambda_function_url" "contact" {
+  region             = var.compute_region
   function_name      = aws_lambda_function.contact.function_name
   authorization_type = "NONE"
 }
 
 resource "aws_lambda_permission" "contact_function_url_public" {
+  region                 = var.compute_region
   statement_id           = "AllowPublicFunctionUrlInvoke"
   action                 = "lambda:InvokeFunctionUrl"
   function_name          = aws_lambda_function.contact.function_name
@@ -773,6 +795,7 @@ locals {
 }
 
 resource "aws_cloudwatch_log_metric_filter" "contact" {
+  region         = var.compute_region
   for_each       = local.contact_metrics
   name           = "contact-${each.key}"
   log_group_name = aws_cloudwatch_log_group.contact.name
@@ -788,6 +811,7 @@ resource "aws_cloudwatch_log_metric_filter" "contact" {
 
 # Usually an unverified or changed recipient (SES rejects it), or the sandbox's 200/day limit
 resource "aws_cloudwatch_metric_alarm" "contact_failed" {
+  region              = var.compute_region
   alarm_name          = "${var.name}-contact-failed"
   alarm_description   = "The contact form couldn't send a message through SES. Check that ${local.ssm_prefix}/contact/recipient is verified in SES."
   namespace           = var.metric_namespace
@@ -803,6 +827,7 @@ resource "aws_cloudwatch_metric_alarm" "contact_failed" {
 
 # Spam that got past Turnstile
 resource "aws_cloudwatch_metric_alarm" "contact_too_many" {
+  region              = var.compute_region
   alarm_name          = "${var.name}-contact-too-many"
   alarm_description   = "More than 20 contact messages sent in 1 hour."
   namespace           = var.metric_namespace

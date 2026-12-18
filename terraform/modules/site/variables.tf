@@ -77,3 +77,15 @@ variable "ses_domain" {
   default     = false
   description = "Verify var.domain in SES (DKIM + MAIL FROM records in the zone); the contact form sends from noreply@<domain>."
 }
+
+variable "compute_region" {
+  type        = string
+  default     = null
+  description = "Region for the Lambdas, their logs and alarms, and SES, when it differs from the site's region (e.g. one without Lambda Function URLs). alerts_topic_arn must be in it."
+}
+
+variable "reserved_concurrency" {
+  type        = number
+  default     = 2
+  description = "Concurrency cap for the webhook and contact Lambdas. null for none: a new account's 10-execution limit can't spare any."
+}

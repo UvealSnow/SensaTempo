@@ -78,6 +78,7 @@ resource "aws_route53_record" "site" {
 # apex SPF record, which belongs to the mailbox provider.
 
 resource "aws_sesv2_email_identity" "domain" {
+  region         = var.compute_region
   count          = local.ses_domain ? 1 : 0
   email_identity = var.domain
 }
@@ -92,6 +93,7 @@ resource "aws_route53_record" "ses_dkim" {
 }
 
 resource "aws_sesv2_email_identity_mail_from_attributes" "domain" {
+  region                 = var.compute_region
   count                  = local.ses_domain ? 1 : 0
   email_identity         = aws_sesv2_email_identity.domain[0].email_identity
   mail_from_domain       = "mail.${var.domain}"
@@ -104,7 +106,7 @@ resource "aws_route53_record" "ses_mail_from_mx" {
   name    = "mail.${var.domain}"
   type    = "MX"
   ttl     = 3600
-  records = ["10 feedback-smtp.${data.aws_region.current.region}.amazonses.com"]
+  records = ["10 feedback-smtp.${data.aws_region.compute.region}.amazonses.com"]
 }
 
 resource "aws_route53_record" "ses_mail_from_spf" {
