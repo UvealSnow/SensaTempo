@@ -10,9 +10,8 @@
   outline: none;
 }
 
-/* Picture details overlay (components/Picture.astro): always visible, except inside a card
-   (`.details-group`) on devices with hover, where hovering or focusing the card reveals it. Content
-   pictures have nothing to focus, so hiding theirs would lock out keyboard users */
+/* Picture details over a card's picture (components/Picture.astro, `overlay`): on devices with hover,
+   hovering or focusing the card (`.details-group`) reveals them */
 @layer components {
   .picture__details,
   .picture__details-text {
