@@ -36,6 +36,7 @@ const tagHref = (slug: string) => `/${lang}/${TAGS_FOLDER}/${slug}/`;
       description={post.coverDescription}
       takenAt={post.coverTakenAt}
       eager={eager}
+      overlay
     />
   )}
   <div class="flex flex-col gap-6 p-6 md:p-10">

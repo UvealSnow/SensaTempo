@@ -20,6 +20,8 @@ interface Props extends Omit<HTMLAttributes<'figure'>, 'class'> {
   src?: string;
   // First image on screen only: no lazy loading or fade, both would delay LCP
   eager?: boolean;
+  // Cards: details over the picture, revealed on hover. Otherwise they go below it
+  overlay?: boolean;
   class?: string;
 }
 
@@ -32,6 +34,7 @@ const {
   image,
   src,
   eager = false,
+  overlay = false,
   class: className,
   ...attrs
 } = Astro.props;
@@ -73,11 +76,16 @@ const sizeClass =
       onload={eager ? undefined : "this.classList.remove('opacity-0')"}
     />
   </div>
-  {details && (
-    <figcaption class="picture__details pointer-events-none absolute inset-0 flex items-end justify-end bg-linear-150 from-transparent from-25% to-black/60 to-75% p-4 md:p-8">
-      <span class="picture__details-text font-body text-right text-lg leading-tight text-white [text-shadow:0_1px_3px_rgb(0_0_0/0.8)]">
+  {details && overlay && (
+    <figcaption class="picture__details pointer-events-none absolute inset-0 flex items-end justify-end p-4 md:p-8">
+      <span class="picture__details-text font-body text-right text-lg leading-tight text-white [text-shadow:0_0_2px_rgb(0_0_0/0.9),0_1px_4px_rgb(0_0_0/0.8),0_0_12px_rgb(0_0_0/0.5)]">
         {details}
       </span>
+    </figcaption>
+  )}
+  {details && !overlay && (
+    <figcaption class="font-body text-fg-strong mt-2 mr-3 ml-auto w-fit max-w-[70%] text-right text-base leading-tight md:mr-6">
+      {details}
     </figcaption>
   )}
 </figure>
